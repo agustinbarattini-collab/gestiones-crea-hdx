@@ -293,22 +293,21 @@ const ITEMS=[
  {k:'ag', l:'Actividad gerenciamiento', h:'actividad gerenciamiento (us tot)'},
  {k:'oai',l:'Otras actividades intermedias', h:'otras actividades intermedias (us tot)'},
  {k:'adm',l:'Administración', h:'administración (us tot)'},
- {k:'imp',l:'Impuestos', h:'impuestos (us tot)'},
+ {k:'imp',l:'Impuestos débito/créditos, IIBB, IGJ', h:'impuestos (us tot)'},
  {k:'ebit',l:'Resultado operativo (EBIT)', h:'resultado operativo (ebit) (us tot)', sub:1},
  {k:'int',l:'Intereses', h:'intereses (us tot)'},
  {k:'com',l:'Comercialización granos', h:'comercializacion granos (us tot)'},
- {k:'ten',l:'Tenencia de hacienda', h:'resultado por tenencia de hacienda (us tot)'},
+ {k:'ten',l:'Resultado por tenencia de hacienda', h:'resultado por tenencia de hacienda (us tot)'},
  {k:'conv',l:'Conversión moneda extranjera', h:'conversión moneda extranjera (us tot)'},
  {k:'rg', l:'Resultado de gestión', h:'resultado de gestión (us tot)', sub:1},
  {k:'rec',l:'Recupero alquiler', h:'recupero alquiler (us tot)'},
  {k:'otr',l:'Otros resultados', h:'otros resultados (us tot)'},
- {k:'rag',l:'Resultado antes de ganancias', h:'res final ant ganancias', sub:1},
  {k:'ig', l:'Impuesto a las ganancias', h:'impuesto a las ganancias (us tot)'},
  {k:'rf', l:'Resultado final', h:'resultado final (us tot)', sub:1},
 ];
 const IT=Object.fromEntries(ITEMS.map(i=>[i.k,i]));
 IT.roa={k:'roa',l:'Rentabilidad s/ activo',pct:1};IT.roe={k:'roe',l:'Rentabilidad s/ patrimonio neto',pct:1};
-const KPI_SEL=['rg','rf','ebit','mn','mb','roa','roe','in','cd','adm','ger','arr'];
+const KPI_SEL=[...ITEMS.map(i=>i.k),'roa','roe'];
 
 /* ---------- estado ---------- */
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
@@ -656,10 +655,15 @@ function rPanorama(){
   $('#tEvo').textContent=`Evolución del grupo · ${IT[k].l} (${uniLabel()})`;
   const S=[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
   legend('#legEvo',S);lineChart($('#chEvo'),CAMPS,S,{yfmt:fv});
-  let t=`<table><thead><tr><th>Campaña</th><th>Empresas</th><th>Superficie (ha)</th>${['mb','mn','ebit','rg','rf'].map(k=>`<th>${IT[k].l}</th>`).join('')}<th>Mejor empresa (${IT[k].l})</th></tr></thead><tbody>`;
-  for(const c of [...CAMPS].reverse()){const rows=tot().filter(r=>r.camp===c);if(!rows.length)continue;const rk=rankCamp(c,k);
-    t+=`<tr class="${c===state.camp?'sel':''}"><td>${c}</td><td>${rows.length}</td><td>${nf(rows.reduce((a,r)=>a+r.sup,0))}</td>${['mb','mn','ebit','rg','rf'].map(k=>{const v=grupo(rows,k);return `<td class="${v<0?'neg':''}">${fv(v,k)}</td>`}).join('')}<td>${rk[0]?rk[0].emp+' ('+rfmt(rk[0].v)+')':'–'}</td></tr>`}
-  $('#tbEvo').innerHTML=t+`</tbody></table><p class="note">Valores en ${uniLabel()} · ${promLabel().toLowerCase()}. «Mejor empresa» por ${rLabel()}.</p>`;
+  const cs=CAMPS.filter(c=>tot().some(r=>r.camp===c)),RW=Object.fromEntries(cs.map(c=>[c,tot().filter(r=>r.camp===c)]));
+  const th=c=>c===state.camp?' style="background:var(--surface2,#eef0f3)"':'';
+  let t=`<table><thead><tr><th>Estado de resultados</th>${cs.map(c=>`<th${th(c)}>${c.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}</tr></thead><tbody>`;
+  t+=`<tr><td>Empresas</td>${cs.map(c=>`<td${th(c)}>${RW[c].length}</td>`).join('')}</tr>`;
+  t+=`<tr><td>Superficie (ha)</td>${cs.map(c=>`<td${th(c)}>${nf(RW[c].reduce((a,r)=>a+r.sup,0))}</td>`).join('')}</tr>`;
+  for(const it of ITEMS){const vs=cs.map(c=>{const rr=RW[c].filter(r=>r[it.k]!=null);return rr.length?grupo(rr,it.k):null});if(vs.every(v=>v==null))continue;
+    t+=`<tr class="${it.sub?'grp':''}"><td>${it.l}</td>${vs.map((v,n)=>`<td class="${v==null?'z':v<0?'neg':''}"${th(cs[n])}>${fv(v,it.k)}</td>`).join('')}</tr>`}
+  t+=`<tr><td>Mejor empresa (${IT[k].l})</td>${cs.map(c=>{const rk=rankCamp(c,k);return `<td${th(c)}>${rk[0]?rk[0].emp:'–'}</td>`}).join('')}</tr>`;
+  $('#tbEvo').innerHTML=t+`</tbody></table><p class="note">Valores en ${uniLabel()} · ${promLabel().toLowerCase()}. Resaltada la campaña elegida. «Mejor empresa» por ${rLabel()}.</p>`;
 }
 
 function rRanking(){
