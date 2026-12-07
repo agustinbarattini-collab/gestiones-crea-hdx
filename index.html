@@ -315,7 +315,7 @@ async function load(){
     /* MB y MN */
     h=mb[0].map(key);const jx=n=>h.indexOf(n);
     const J={emp:jx('empresa'),camp:jx('campaña'),act:jx('actividad'),cult:jx('cultivo'),rot:jx('rotacion'),sup:jx('superficie'),supP:jx('superficie propia'),
-      tn:jx('tn producidas'),rinde:jx('rinde (tn/ha)'),precio:jx('precio neto'),inn:jx('ingreso neto'),gd:jx('total gd'),alq:jx('alquiler (total)'),
+      tn:jx('tn producidas'),rinde:jx('rinde (tn/ha)'),precio:jx('precio neto producción')>=0?jx('precio neto producción'):jx('precio neto'),inn:jx('ingreso neto'),gd:jx('total gd'),alq:jx('alquiler (total)'),
       mbr:jx('mb total. p real'),mnha:jx('mn (u$/ha real)'),supF:jx('sup fisica'),supFP:jx('sup fisica propia'),ger:jx('gerenciamiento t')};
     const COST={lab:'labores contratistas (u$ t)',sem:'semillas',cur:'curas/inoc/adit (u$ t)',her:'herbicidas (u$ t)',ins:'insecticidas (u$ t)',fun:'fungicidas (u$ t)',fer:'fertilizantes (u$ t)',cos:'cosecha (u$ t)',var:'varios (u$ t)',seg:'seguros (u$ t)',rie:'riego (u$ t)'};
     const CI=Object.fromEntries(Object.entries(COST).map(([k,n])=>[k,jx(n)]));
@@ -622,16 +622,16 @@ function rMejores(){
 function rCultivos(){
   const c=state.camp,cu=state.cult;
   $('#tCult').textContent=`${cu} · ${c}`;
-  const by={};for(const m of MB.filter(m=>m.camp===c&&m.cult===cu&&m.act==='Agricola')){const o=by[m.emp]=by[m.emp]||{sup:0,tn:0,inn:0,gd:0,alq:0,mb:0,pv:0};o.sup+=m.sup;o.tn+=m.tn||0;o.inn+=m.inn||0;o.gd+=m.gd||0;o.alq+=m.alq||0;o.mb+=m.mbr||0;o.pv+=(m.precio||0)*m.sup}
-  const rows=Object.entries(by).map(([e,o])=>({e,sup:o.sup,rinde:o.tn/o.sup,precio:o.pv?o.pv/o.sup:null,in:o.inn/o.sup,gd:-o.gd/o.sup,alq:-o.alq/o.sup,mb:o.mb/o.sup})).sort((a,b)=>b.mb-a.mb);
+  const by={};for(const m of MB.filter(m=>m.camp===c&&m.cult===cu&&m.act==='Agricola')){const o=by[m.emp]=by[m.emp]||{sup:0,tn:0,inn:0,gd:0,alq:0,mb:0,pv:0};o.sup+=m.sup;o.tn+=m.tn||0;o.inn+=m.inn||0;o.gd+=m.gd||0;o.alq+=m.alq||0;o.mb+=m.mbr||0;o.pv+=(m.precio||0)*(m.tn||0)}
+  const rows=Object.entries(by).map(([e,o])=>({e,sup:o.sup,rinde:o.tn/o.sup,precio:o.pv&&o.tn?o.pv/o.tn:null,in:o.inn/o.sup,gd:-o.gd/o.sup,alq:-o.alq/o.sup,mb:o.mb/o.sup})).sort((a,b)=>b.mb-a.mb);
   const P=PAL();
   scatter($('#chScat'),rows.filter(r=>r.rinde).map(r=>({x:r.rinde,y:r.mb,label:r.e,c:css('--s1'),tip:`<b>${r.e}</b><div class="r"><span>Rinde</span><span>${nf(r.rinde,2)} tn/ha</span></div><div class="r"><span>MB</span><span>${nf(r.mb)} U$/ha</span></div><div class="r"><span>Gastos directos</span><span>${nf(r.gd)} U$/ha</span></div><div class="r"><span>Superficie</span><span>${nf(r.sup)} ha</span></div>`})),{xl:'Rinde (tn/ha)',yl:'Margen bruto (U$/ha)'});
   const ev=CAMPS.map(cc=>{const x=MB.filter(m=>m.camp===cc&&m.cult===cu&&m.act==='Agricola');const e={};for(const m of x){const o=e[m.emp]=e[m.emp]||{s:0,t:0};o.s+=m.sup;o.t+=m.tn||0}const vv=Object.values(e).filter(o=>o.s&&o.t),rr=vv.map(o=>o.t/o.s);return {avg:state.prom==='pond'?(vv.length?vv.reduce((a,o)=>a+o.t,0)/vv.reduce((a,o)=>a+o.s,0):null):mean(rr),max:rr.length?Math.max(...rr):null,min:rr.length?Math.min(...rr):null}});
   $('#tCultEvo').textContent=`Rinde de ${cu} por campaña (tn/ha)`;
   const SC=[{n:'Mejor empresa',c:css('--s1'),v:ev.map(e=>e.max)},{n:state.prom==='pond'?'Promedio ponderado':'Promedio empresas',c:css('--mid'),v:ev.map(e=>e.avg),w:3},{n:'Peor empresa',c:css('--s2'),v:ev.map(e=>e.min)}];legend('#legCult',SC);lineChart($('#chCultEvo'),CAMPS,SC,{h:260,yfmt:v=>nf(v,1)});
   const avg=f=>{const rr=rows.filter(r=>f(r)!=null&&isFinite(f(r)));if(state.prom!=='pond')return mean(rr.map(f));const s=rr.reduce((a,r)=>a+r.sup,0);return s?rr.reduce((a,r)=>a+f(r)*r.sup,0)/s:null};
-  $('#tbCult').innerHTML=`<table><thead><tr><th>Empresa</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th><th>Precio neto (U$/tn)</th><th>Ingreso neto (U$/ha)</th><th>Gastos directos (U$/ha)</th><th>Alquiler (U$/ha)</th><th>Margen bruto (U$/ha)</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td><td>${r.precio?nf(r.precio):'–'}</td><td>${nf(r.in)}</td><td>${nf(r.gd)}</td><td>${nf(r.alq)}</td><td class="${r.mb<0?'neg':''}">${nf(r.mb)}</td></tr>`).join('')}
-  <tr class="tot"><td>${state.prom==='pond'?'Promedio ponderado por ha':'Promedio empresas'}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td><td>${nf(avg(r=>r.precio))}</td><td>${nf(avg(r=>r.in))}</td><td>${nf(avg(r=>r.gd))}</td><td>${nf(avg(r=>r.alq))}</td><td>${nf(avg(r=>r.mb))}</td></tr></tbody></table><p class="note">Margen bruto con precio real (columna «MB Total. P Real»). Ordenado de mayor a menor margen.</p>`;
+  $('#tbCult').innerHTML=`<table><thead><tr><th>Empresa</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th><th>Precio neto producción (U$/tn)</th><th>Ingreso neto (U$/ha)</th><th>Gastos directos (U$/ha)</th><th>Alquiler (U$/ha)</th><th>Margen bruto (U$/ha)</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td><td>${r.precio?nf(r.precio):'–'}</td><td>${nf(r.in)}</td><td>${nf(r.gd)}</td><td>${nf(r.alq)}</td><td class="${r.mb<0?'neg':''}">${nf(r.mb)}</td></tr>`).join('')}
+  <tr class="tot"><td>${state.prom==='pond'?'Promedio ponderado por ha':'Promedio empresas'}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td><td>${nf(avg(r=>r.precio))}</td><td>${nf(avg(r=>r.in))}</td><td>${nf(avg(r=>r.gd))}</td><td>${nf(avg(r=>r.alq))}</td><td>${nf(avg(r=>r.mb))}</td></tr></tbody></table><p class="note">Precio neto producción: incluye lo vendido más el saldo sin vender (promedio ponderado por toneladas). Margen bruto con precio real (columna «MB Total. P Real»). Ordenado de mayor a menor margen.</p>`;
 }
 
 function rEmpresa(){
