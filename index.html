@@ -217,8 +217,8 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <div class="card tablewrap" id="tbMtz"></div>
       </div>
       <div data-sub="cost" class="hidden">
-        <p class="lead">Costos directos del cultivo por empresa, por rubro y sin alquiler. «U$/tn producida» muestra el costo total por tonelada producida, sin y con alquiler, con una línea en el precio neto comparativo; entre paréntesis, el % del precio. «tn/ha a precio comparativo» muestra cuántas toneladas por hectárea hacen falta para pagar cada rubro.</p>
-        <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Expresar en<span class="seg" id="fCostU"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tn">U$/tn producida</button><button data-v="eq">tn/ha a precio comparativo</button></span></label></div>
+        <p class="lead">Costos directos del cultivo por empresa, por rubro y sin alquiler. «U$/tn producida» muestra el costo total por tonelada producida, sin y con alquiler, con una línea en el precio neto comparativo; entre paréntesis, el % del precio.</p>
+        <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Expresar en<span class="seg" id="fCostU"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tn">U$/tn producida</button></span></label></div>
         <div class="card"><h3 id="tCost">Costos por empresa</h3><div class="legend" id="legCost"></div><div class="chart" id="chCost"></div></div>
         <div class="card tablewrap" id="tbCost"></div>
       </div>
@@ -608,7 +608,7 @@ function rCostos(c,cu,inZ){
   $('#tbCost').innerHTML=`<table><thead><tr><th>Empresa</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th>${G6.map(g=>`<th>${g[0].replace(' (varios, seguros, riego)','').replace(' y curasemilla','')} (U$/ha)</th>`).join('')}<th>Gastos directos (U$/ha)</th><th>Precio comparativo (U$/tn)</th><th>Costo/tn sin alquiler</th><th>% del precio</th><th>Costo/tn con alquiler</th><th>% del precio</th><th>Rinde de indiferencia sin / con alquiler (tn/ha)</th></tr></thead><tbody>
   ${vis.sort((a,b)=>a.gdHa-b.gdHa).map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td>${r.gHa.map(v=>`<td>${nf(v)}</td>`).join('')}<td><b>${nf(r.gdHa)}</b></td><td>${r.pc?nf(r.pc):'–'}</td><td>${nf(r.tnS)}</td><td class="${r.pS>1?'neg':''}">${fp(r.pS)}</td><td>${nf(r.tnC)}</td><td class="${r.pC>1?'neg':''}">${fp(r.pC)}</td><td>${nf(r.indif,2)} / ${nf(r.indifC,2)}</td></tr>`).join('')}
   <tr class="tot"><td>${gl}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td>${G6.map((_,j)=>`<td>${nf(avg(r=>r.gHa[j]))}</td>`).join('')}<td>${nf(avg(r=>r.gdHa))}</td><td>${nf(avg(r=>r.pc))}</td><td>${nf(avg(r=>r.tnS,r=>r.o.tn))}</td><td>${fp(avg(r=>r.pS,r=>r.o.tn))}</td><td>${nf(avg(r=>r.tnC,r=>r.o.tn))}</td><td>${fp(avg(r=>r.pC,r=>r.o.tn))}</td><td>${nf(avg(r=>r.indif),2)} / ${nf(avg(r=>r.indifC),2)}</td></tr></tbody></table>
-  <p class="note">Los gráficos de U$/ha y tn/ha no incluyen alquiler. Costo/tn = costo / toneladas producidas; «% del precio» = costo/tn sobre el precio neto comparativo (más de 100% = el costo por tonelada supera al precio). Rinde de indiferencia = costo por ha / precio comparativo.</p>`;
+  <p class="note">El gráfico en U$/ha no incluye alquiler. Costo/tn = costo / toneladas producidas; «% del precio» = costo/tn sobre el precio neto comparativo (más de 100% = el costo por tonelada supera al precio). Rinde de indiferencia = costo por ha / precio comparativo.</p>`;
 }
 function pairH(el,items,cS,cC){
   const W=Math.max(el.clientWidth||800,320),bh=13,gap=12,m={l:150,r:150,t:22,b:24},rowH=bh*2+2+gap,h=m.t+m.b+items.length*rowH;
