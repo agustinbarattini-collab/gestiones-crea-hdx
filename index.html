@@ -653,7 +653,7 @@ function rPanorama(){
   const sup=rows.reduce((a,r)=>a+r.sup,0),psup=prow.reduce((a,r)=>a+r.sup,0);
   const delta=(v,pv,f)=>pv==null||v==null?'':`${v-pv>=0?'▲':'▼'} ${f(Math.abs(v-pv))} vs ${p}`;
   let h=`<div class="kpi"><div class="l">Empresas con gestión</div><div class="v">${rows.length}</div><div class="d">${p?prow.length+' en '+p:''}</div></div>
-  <div class="kpi"><div class="l">Superficie total (ha)</div><div class="v">${nf(sup)}</div><div class="d">${delta(sup,psup||null,nf)}</div></div>`;
+  <div class="kpi"><div class="l">Superficie total (ha)</div><div class="v">${nf(sup)}</div><div class="d">${delta(sup,psup||null,nf)}</div>${(()=>{const ids=new Set(rows.map(r=>r.emp)),xs=MB.filter(m=>m.camp===c&&ids.has(m.emp));const fp=xs.reduce((a,m)=>a+(m.supFP||0),0),ff=xs.reduce((a,m)=>a+(m.supF||0),0);return fp?`<div class="d" style="margin-top:8px;color:var(--text2)">Física propia: <b style="color:var(--text)">${nf(fp)} ha</b>${ff?`<br>${pf(fp/ff)} de la sup. física (${nf(ff)} ha)`:''}</div>`:''})()}</div>`;
   for(const k of ['mb','mn','rg','rf']){const v=grupo(rows,k),pv=prow.length?grupo(prow,k):null;
     h+=`<div class="kpi"><div class="l">${IT[k].l} (${uniLabel()}) · ${promLabel().toLowerCase()}</div><div class="v ${v<0?'neg':''}">${fv(v,k)}</div><div class="d">${delta(v,pv,x=>fv(x,k))}</div></div>`}
   $('#kpis').innerHTML=h;
