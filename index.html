@@ -476,15 +476,14 @@ function lineChart(el,xs,series,{h=300,yfmt=shortM}={}){
   svg.onmouseleave=()=>{xh.setAttribute('visibility','hidden');hideTip()};
 }
 function barH(el,items,{ref=null,refLabel='',yfmt=nf}={}){
-  const W=Math.max(el.clientWidth||800,320),bh=22,gap=6,m={l:70,r:70,t:24,b:24},h=m.t+m.b+items.length*(bh+gap);
-  const vals=items.map(i=>i.v).concat(ref!=null?[ref]:[]);const ticks=niceTicks(Math.min(0,...vals),Math.max(0,...vals)),lo=ticks[0],hi=ticks[ticks.length-1];
+  const PR=items.some(i=>i.pair),W=Math.max(el.clientWidth||800,320),bh=PR?30:22,gap=PR?10:6,m={l:70,r:70,t:24,b:24},h=m.t+m.b+items.length*(bh+gap);
+  const vals=(PR?items.flatMap(i=>i.pair.map(p=>p.v)):items.map(i=>i.v)).concat(ref!=null?[ref]:[]);const ticks=niceTicks(Math.min(0,...vals),Math.max(0,...vals)),lo=ticks[0],hi=ticks[ticks.length-1];
   const iw=W-m.l-m.r,X=v=>m.l+(v-lo)/(hi-lo)*iw;
   let s=`<svg viewBox="0 0 ${W} ${h}">`;
   for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${X(t)}" y="${h-6}" text-anchor="middle">${yfmt(t)}</text>`;
   items.forEach((it,i)=>{const y=m.t+i*(bh+gap),x0=X(Math.min(0,it.v)),x1=X(Math.max(0,it.v));
     s+=`<g class="b" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${bh+4}" fill="transparent"/><text x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:${css('--text')};font-weight:${it.bold?700:500}">${it.label}</text>
-    ${it.segs?(()=>{let o='',pp=0,nn=0;for(const g of it.segs){if(!g.v)continue;const a0=g.v>0?pp:nn,a1=a0+g.v;if(g.v>0)pp=a1;else nn=a1;const xa=X(Math.min(a0,a1)),xb=X(Math.max(a0,a1)),w=Math.max(1,xb-xa-1);
-      o+=`<rect x="${xa}" y="${y}" width="${w}" height="${bh}" rx="3" fill="${g.c}"/>`+(w>44?`<text x="${xa+w/2}" y="${y+bh/2+4}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:600">${yfmt(g.v)}</text>`:'')}return o})():`<rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${bh}" rx="4" fill="${it.c}"/>`}${it.v<0&&x0<m.l+44?`<text x="${x0+6}" y="${y+bh/2+4}" style="fill:#fff;font-weight:600">${yfmt(it.v)}</text>`:`<text x="${it.v<0?x0-6:x1+6}" y="${y+bh/2+4}" text-anchor="${it.v<0?'end':'start'}" style="fill:${css('--text')}">${yfmt(it.v)}</text>`}</g>`});
+    ${it.pair?it.pair.map((p,n)=>{const yy=y+n*(bh/2+1),hh=bh/2-1,a0=X(Math.min(0,p.v)),a1=X(Math.max(0,p.v));return `<rect x="${a0}" y="${yy}" width="${Math.max(1,a1-a0)}" height="${hh}" rx="3" fill="${p.c}"/><text x="${p.v<0?a0-6:a1+6}" y="${yy+hh/2+4}" text-anchor="${p.v<0?'end':'start'}" style="fill:${css('--text')};font-size:11px">${yfmt(p.v)}</text>`}).join(''):`<rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${bh}" rx="4" fill="${it.c}"/>${it.v<0&&x0<m.l+44?`<text x="${x0+6}" y="${y+bh/2+4}" style="fill:#fff;font-weight:600">${yfmt(it.v)}</text>`:`<text x="${it.v<0?x0-6:x1+6}" y="${y+bh/2+4}" text-anchor="${it.v<0?'end':'start'}" style="fill:${css('--text')}">${yfmt(it.v)}</text>`}`}</g>`});
   if(ref!=null)s+=`<line x1="${X(ref)}" x2="${X(ref)}" y1="${m.t-6}" y2="${h-m.b}" stroke="${css('--text2')}" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(ref)}" y="${m.t-10}" text-anchor="middle" style="fill:${css('--text2')}">${refLabel}</text>`;
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.b').forEach(g=>{const it=items[+g.dataset.i];g.onmousemove=ev=>showTip(ev,it.tip||`<b>${it.label}</b><div class="r"><span>Valor</span><span>${yfmt(it.v)}</span></div>`);g.onmouseleave=hideTip});
@@ -688,16 +687,15 @@ function rRanking(){
   const items=rows.map(r=>({label:r.emp,v:val(r,k),r})).sort((a,b)=>b.v-a.v).map((it,i,a)=>{const q=Math.min(4,1+Math.floor(i/a.length*4));
     return {...it,c:q===1?css('--q1'):q===4?css('--q4'):css('--mid'),tip:`<b>${it.label} · ${c}</b><div class="r"><span>${IT[k].l}</span><span>${fv(it.v)}</span></div><div class="r"><span>Superficie</span><span>${nf(it.r.sup)} ha</span></div><div class="r"><span>Posición</span><span>${i+1} de ${a.length}</span></div>`}});
   const canAct=!(IT[k]&&IT[k].pct);$('#fAct').closest('label').classList.toggle('hidden',!canAct);
-  const AG='#2e7d32',GA='#a0522d',NA=css('--mid');let anyNA=false;
-  if(canAct&&state.act==='si')for(const it of items){const r=it.r,f=x=>x==null?0:state.uni==='ha'?(r.sup?x/r.sup:0):state.uni==='pct'?(r.in>0?x/r.in:0):x;
-    const ra=R.find(o=>o.emp===r.emp&&o.camp===c&&o.act==='Agricola'),rg=R.find(o=>o.emp===r.emp&&o.camp===c&&o.act==='Ganaderia');
-    const a=f(ra&&ra[k]),g=f(rg&&rg[k]),rest=it.v-a-g;const segs=[{n:'Agricultura',v:a,c:AG},{n:'Ganadería',v:g,c:GA}];
-    if(!ra&&!rg){segs.length=0;segs.push({n:'Sin apertura',v:it.v,c:NA});anyNA=true}else if(Math.abs(rest)>Math.abs(it.v)*0.005+1e-9){segs.push({n:'Sin apertura',v:rest,c:NA});anyNA=true}
-    it.segs=segs;it.tip+=segs.map(sg=>`<div class="r"><span>${sg.n}</span><span>${fv(sg.v)}</span></div>`).join('')}
-  const allNA=canAct&&state.act==='si'&&items.every(it=>it.segs&&it.segs.length===1&&it.segs[0].n==='Sin apertura');
-  if(allNA){items.forEach(it=>{delete it.segs});$('#legAct').innerHTML=`<span>La hoja Resumen no abre ${IT[k].l.toLowerCase()} por actividad: se muestra sin apertura.</span>`}else
-  $('#legAct').innerHTML=canAct&&state.act==='si'?`<span><i style="background:${AG}"></i>Agricultura</span><span><i style="background:${GA}"></i>Ganadería</span>${anyNA?`<span><i style="background:${NA}"></i>Sin apertura por actividad</span>`:''}`:'';
-  barH($('#chRank'),items,{ref:state.uni==='tot'&&state.prom==='pond'?null:g,refLabel:promLabel(),yfmt:fv});
+  const AG='#2e7d32',GA='#a0522d';let ref=state.uni==='tot'&&state.prom==='pond'?null:g,its=items;$('#legAct').innerHTML='';
+  if(canAct&&state.act==='si'){const fa=(e,act)=>{const r=R.find(o=>o.emp===e&&o.camp===c&&o.act===act);return r&&r[k]!=null&&r.sup?val(r,k):null};
+    const pr=items.map(it=>({...it,pair:[{n:'Agricultura',v:fa(it.label,'Agricola'),c:AG},{n:'Ganadería',v:fa(it.label,'Ganaderia'),c:GA}].filter(p=>p.v!=null)}));
+    if(pr.some(it=>it.pair.length)){its=pr.filter(it=>it.pair.length).sort((a,b)=>(b.pair[0].n==='Agricultura'?b.pair[0].v:-1e12)-(a.pair[0].n==='Agricultura'?a.pair[0].v:-1e12));ref=null;
+      its.forEach(it=>{it.tip=`<b>${it.label} · ${c}</b>`+it.pair.map(p=>`<div class="r"><span>${IT[k].l} ${p.n.toLowerCase()}</span><span>${fv(p.v)}</span></div>`).join('')});
+      const av=act=>{const rr=tot().filter(r=>r.camp===c).map(r=>R.find(o=>o.emp===r.emp&&o.camp===c&&o.act===act)).filter(r=>r&&r[k]!=null&&r.sup);return rr.length?grupo(rr,k):null};const pa=av('Agricola'),pg=av('Ganaderia');
+      $('#legAct').innerHTML=`<span><i style="background:${AG}"></i>Agricultura${pa!=null?` · ${promLabel().toLowerCase()} <b>${fv(pa)}</b>`:''}</span><span><i style="background:${GA}"></i>Ganadería${pg!=null?` · ${promLabel().toLowerCase()} <b>${fv(pg)}</b>`:''}</span>${state.uni==='ha'?'<span>Cada actividad por ha de su propia superficie</span>':''}`}
+    else $('#legAct').innerHTML=`<span>La hoja Resumen no abre ${IT[k].l.toLowerCase()} por actividad: se muestra sin apertura.</span>`}
+  barH($('#chRank'),its,{ref,refLabel:promLabel(),yfmt:fv});
   const emps=items.map(i=>i.label);
   let t=`<table><thead><tr><th>${uniLabel()}</th>${emps.map(e=>`<th>${e}</th>`).join('')}<th>${promLabel()}</th></tr></thead><tbody>`;
   const NT=Object.fromEntries(notas(c).map(o=>[o.emp,o]));
