@@ -103,7 +103,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <a data-t="panorama" class="on">General</a>
     <a data-t="ranking">Ranking por campaña</a>
     <a data-t="evolucion">Evolución por empresa</a>
-    <a data-t="mejores">Mejores vs resto</a>
+    <a data-t="comercial">Análisis comercial</a>
     <a data-t="cultivos">Cultivos</a>
     <a data-t="patrimonial">Análisis patrimonial</a>
     <a data-t="empresa">Ficha de empresa</a>
@@ -173,22 +173,34 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
   </div>
 
-  <!-- MEJORES -->
-  <div data-p="mejores" class="hidden">
+  <!-- COMERCIAL -->
+  <div data-p="comercial" class="hidden">
     <section>
-      <h2>Qué hacen las empresas con mejores resultados</h2>
-      <p class="lead">En cada campaña se separan las empresas en «mejores» (las primeras según el indicador elegido) y «resto», y se compara cómo se arma su resultado: ingresos, costos, estructura, rindes, tenencia de la tierra y escala. Promedios simples de empresa-campaña en el período.</p>
-      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0">
-        <label>Desde<select id="fDesdeM"></select></label><label>Hasta<select id="fHastaM"></select></label>
-        <label>Mejores =<select id="fTopN"><option value="0.25" selected>25% superior</option><option value="0.33">Tercio superior</option><option value="0.5">Mitad superior</option></select></label>
-      </div>
-      <div class="kpis" id="kpisM"></div>
-      <div class="card tablewrap" id="tbMej"></div>
-      <p class="note">Diferencia = mejores − resto. En verde, cuando la diferencia favorece el resultado (más ingreso o menos costo). Las filas de «Agricultura» salen de la hoja MB y MN.</p>
+      <h2 id="tCom">Análisis comercial</h2>
+      <p class="lead">Cómo vendió cada empresa: el precio neto que obtuvo por su producción (lo vendido más lo que quedó en stock valuado al 30/6) contra el precio neto comparativo, que es igual para todas. Si obtuvo más que el comparativo, vendió mejor que la referencia. A eso se suma el resultado de vender las existencias que quedaron de la campaña anterior.</p>
+      <div class="kpis" id="kpisCom"></div>
+      <div class="card" id="cmtCom"></div>
     </section>
     <section>
-      <h2>Quiénes estuvieron entre las mejores</h2>
-      <div class="card tablewrap" id="tbMejQ"></div>
+      <h2 id="tComRk">Ranking comercial</h2>
+      <p class="lead">Resultado comercial total por hectárea agrícola = lo ganado o perdido contra el precio comparativo en la campaña + el resultado de la venta de las existencias de la campaña anterior.</p>
+      <div class="card"><div class="legend" id="legComRk"></div><div class="chart" id="chComRk"></div></div>
+      <div class="card tablewrap" id="tbComRk"></div>
+    </section>
+    <section>
+      <h2 id="tComCult">Precio obtenido vs comparativo por cultivo</h2>
+      <p class="lead">Diferencia porcentual entre el precio neto de producción de cada empresa y el precio comparativo, cultivo por cultivo. Azul: vendió mejor que la referencia; naranja: peor.</p>
+      <div class="card tablewrap" id="tbComCult"></div>
+    </section>
+    <section>
+      <h2>Comportamiento a lo largo de las campañas</h2>
+      <p class="lead">Precio obtenido contra el comparativo en cada campaña (todos los cultivos juntos). Sirve para ver quién vende bien de forma consistente y quién depende de un año bueno.</p>
+      <div class="card tablewrap" id="tbComEvo"></div>
+    </section>
+    <section>
+      <h2>Venta de existencias</h2>
+      <p class="lead">Grano que quedó sin vender al cierre de una campaña y se vendió en la siguiente (hoja «comercial existencias»). Resultado = lo que se cobró menos el valor con que se había cerrado ese stock. La columna es la campaña en que se vendió.</p>
+      <div class="card tablewrap" id="tbComExi"></div>
     </section>
   </div>
 
@@ -375,6 +387,7 @@ const KPI_SEL=[...ITEMS.map(i=>i.k),'roa','roe'];
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let PAT=[];  // Patrimonial: filas crudas
+let EXI=[];  // comercial existencias
 let CAMPS=[],EMPS=[];
 const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo'};
 
@@ -383,7 +396,9 @@ async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheet
 async function load(){
   $('#status').textContent='Cargando datos…';$('#err').style.display='none';
   try{
-    const [res,mb,pat]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null)]);
+    const [res,mb,pat,exi]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null),csv(CFG.exi||'707284321').catch(()=>null)]);
+    EXI=[];if(exi&&exi.length){const H=exi[0].map(key),q=n=>H.indexOf(n);for(const x of exi.slice(1)){const emp=norm(x[q('empresa')]).toUpperCase();let k=norm(x[q('existencias')]);const m=/^(\d{4})-(\d{2,4})$/.exec(k);if(!emp||!m)continue;k=m[1]+'-'+(m[2].length===2?m[1].slice(0,2)+m[2]:m[2]);
+      EXI.push({emp,camp:k,venta:num(x[q('venta')]),costo:num(x[q('costo')]),res:num(x[q('resultado')]),has:num(x[q('has')]),ha:num(x[q('u$/ha')])})}}
     /* Resumen */
     let h=res[0].map(key);const ix=n=>h.indexOf(n);
     const iE=ix('empresa'),iC=ix('campaña'),iA=ix('actividad'),iS=ix('superficie'),iZ=ix('zona'),iSt=ix('status');
@@ -401,7 +416,7 @@ async function load(){
     /* MB y MN */
     h=mb[0].map(key);const jx=n=>h.indexOf(n);
     const J={zona:jx('zona'),emp:jx('empresa'),camp:jx('campaña'),act:jx('actividad'),cult:jx('cultivo'),rot:jx('rotacion'),sup:jx('superficie'),supP:jx('superficie propia'),
-      tn:jx('tn producidas'),rinde:jx('rinde (tn/ha)'),precio:jx('precio neto producción')>=0?jx('precio neto producción'):jx('precio neto'),inn:jx('ingreso neto'),gd:jx('total gd'),alq:jx('alquiler (total)'),
+      tn:jx('tn producidas'),rinde:jx('rinde (tn/ha)'),precio:jx('precio neto producción')>=0?jx('precio neto producción'):jx('precio neto'),pv:jx('precio neto'),pdisp:jx('precio neto disponible al 30/6'),tnV:jx('tn vendidas'),inn:jx('ingreso neto'),gd:jx('total gd'),alq:jx('alquiler (total)'),
       mbr:jx('mb total. p real'),pcomp:jx('precio neto comparativo'),mnha:jx('mn (u$/ha real)'),supF:jx('sup fisica'),supFP:jx('sup fisica propia'),ger:jx('gerenciamiento t')};
     const COST={lab:'labores contratistas (u$ t)',sem:'semillas',cur:'curas/inoc/adit (u$ t)',her:'herbicidas (u$ t)',ins:'insecticidas (u$ t)',fun:'fungicidas (u$ t)',fer:'fertilizantes (u$ t)',cos:'cosecha (u$ t)',var:'varios (u$ t)',seg:'seguros (u$ t)',rie:'riego (u$ t)'};
     const CI=Object.fromEntries(Object.entries(COST).map(([k,n])=>[k,jx(n)]));
@@ -409,7 +424,7 @@ async function load(){
     for(const x of mb.slice(1)){
       const emp=norm(x[J.emp]).toUpperCase(),camp=norm(x[J.camp]);if(!emp||!camp)continue;
       const o={emp,camp,zona:norm(x[J.zona])||'(Sin zona)',act:cap(x[J.act]),cult:normCult(x[J.cult]),rot:norm(x[J.rot])};
-      for(const k of ['sup','supP','tn','rinde','precio','pcomp','inn','gd','alq','mbr','mnha','supF','supFP','ger'])o[k]=J[k]>=0?num(x[J[k]]):null;
+      for(const k of ['sup','supP','tn','rinde','precio','pv','pdisp','tnV','pcomp','inn','gd','alq','mbr','mnha','supF','supFP','ger'])o[k]=J[k]>=0?num(x[J[k]]):null;
       for(const k in CI)o['c_'+k]=CI[k]>=0?num(x[CI[k]]):null;
       if(!o.sup)continue;
       MB.push(o);
@@ -481,7 +496,6 @@ function initFilters(){
   $('#fCamp').innerHTML=opt([...CAMPS].reverse(),state.camp);
   $('#fEmp').innerHTML=opt(EMPS,state.emp);
   $('#fDesde').innerHTML=opt(CAMPS,state.desde);$('#fHasta').innerHTML=opt(CAMPS,state.hasta);
-  $('#fDesdeM').innerHTML=opt(CAMPS,state.desdeM);$('#fHastaM').innerHTML=opt(CAMPS,state.hastaM);
   const cults=[...new Set(MB.filter(m=>m.act==='Agricola').map(m=>m.cult))];
   const cnt=c=>MB.filter(m=>m.cult===c).length;cults.sort((a,b)=>cnt(b)-cnt(a));
   if(!cults.includes(state.cult))state.cult=cults[0];
@@ -499,8 +513,6 @@ $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
 $('#fDesde').onchange=e=>{state.desde=e.target.value;render()};$('#fHasta').onchange=e=>{state.hasta=e.target.value;render()};
-$('#fDesdeM').onchange=e=>{state.desdeM=e.target.value;render()};$('#fHastaM').onchange=e=>{state.hastaM=e.target.value;render()};
-$('#fTopN').onchange=e=>{state.topq=+e.target.value;render()};
 $('#fCult').onchange=e=>{state.cult=e.target.value;render()};
 $('#fZona').onchange=e=>{state.zona=e.target.value;render()};
 $('#fCEmp').onchange=e=>{state.cemp=e.target.value;render()};
@@ -694,12 +706,12 @@ const legend=(el,items)=>{$(el).innerHTML=items.map(i=>`<span><span class="sw" s
 /* ---------- render ---------- */
 function render(){
   document.querySelectorAll('[data-p]').forEach(d=>d.classList.toggle('hidden',d.dataset.p!==state.tab));
-  $('#lCamp').classList.toggle('hidden',['evolucion','mejores','empresa'].includes(state.tab));
+  $('#lCamp').classList.toggle('hidden',['evolucion','empresa'].includes(state.tab));
   $('#lEmp').classList.toggle('hidden',state.tab!=='empresa');
-  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial'].includes(state.tab));
+  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial'].includes(state.tab));
   {const P=state.tab==='patrimonial',b=$('#fProm').querySelectorAll('button');b[0].textContent=P?'Mediana':'Simple';b[1].textContent=P?'Consolidado':'Ponderado por ha';$('#fProm').previousSibling.textContent=P?'Grupo como':'Promedio del grupo'}
   if(!R.length)return;
-  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,mejores:rMejores,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial})[state.tab]();
+  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial})[state.tab]();
 }
 
 /* ---------- Análisis patrimonial ---------- */
@@ -885,6 +897,67 @@ function rFondos(c,emps){
   for(const e of emps)t+=rowT(e,fondos(c,[e]));t+=rowT('Todo el grupo',fondos(c,emps),'tot');
   $('#tbFon').innerHTML=t+'</tbody></table><p class="note">Porcentajes de «De…» sobre el total que salió; de «A…» sobre el total aplicado. Lo que sale de un lado entra en el otro, así que los dos totales deberían coincidir.</p>';
 }
+/* ---------- Análisis comercial ---------- */
+const prevCamp=c=>{const m=/^(\d{4})-(\d{4})$/.exec(c);return m?`${+m[1]-1}-${+m[2]-1}`:null};
+function comAgg(emp,camp,cult){const xs=MB.filter(m=>m.emp===emp&&m.camp===camp&&m.act==='Agricola'&&m.tn>0&&m.precio!=null&&m.pcomp>0&&(!cult||m.cult===cult));if(!xs.length)return null;
+  const o={sup:0,tn:0,tnV:0,prod:0,comp:0,vV:0,cV:0,vS:0,cS:0};
+  for(const m of xs){const tv=Math.min(m.tn,Math.max(0,m.tnV||0));o.sup+=m.sup;o.tn+=m.tn;o.tnV+=tv;o.prod+=m.precio*m.tn;o.comp+=m.pcomp*m.tn;
+    if(m.pv!=null&&tv){o.vV+=m.pv*tv;o.cV+=m.pcomp*tv}if(m.pdisp!=null&&m.tn-tv>0){o.vS+=m.pdisp*(m.tn-tv);o.cS+=m.pcomp*(m.tn-tv)}}
+  o.res=o.prod-o.comp;o.ha=o.sup?o.res/o.sup:null;o.idx=o.comp?o.prod/o.comp-1:null;o.pctV=o.tn?o.tnV/o.tn:null;o.idxV=o.cV?o.vV/o.cV-1:null;o.idxS=o.cS?o.vS/o.cS-1:null;return o}
+function exiOf(emp,camp){const p=prevCamp(camp);return EXI.find(x=>x.emp===emp&&x.camp===p)||null}
+function comRow(emp,camp){const a=comAgg(emp,camp);if(!a)return null;const x=exiOf(emp,camp);const exU=x&&x.res!=null?x.res:0;const tot=a.res+exU;
+  return {emp,a,x,exHa:x&&x.res!=null&&a.sup?x.res/a.sup:null,tot,totHa:a.sup?tot/a.sup:null}}
+const sgn=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+pf(v);
+const hmC=v=>v==null?'':v>=.03?'q1':v>0?'q2':v>-.03?'q3':'q4';
+function rComercial(){
+  const c=state.camp,p=prevCamp(c);const rows=EMPS.map(e=>comRow(e,c)).filter(Boolean);
+  $('#tCom').textContent=`Análisis comercial · ${c}`;
+  if(!rows.length){$('#kpisCom').innerHTML='<p class="note">Sin datos de precios para esta campaña.</p>';return}
+  const pond=state.prom==='pond',S=k=>rows.reduce((a,r)=>a+(r.a[k]||0),0);
+  const gIdx=pond?S('prod')/S('comp')-1:mean(rows.map(r=>r.a.idx)),gHa=pond?S('res')/S('sup'):mean(rows.map(r=>r.a.ha)),gV=pond?S('tnV')/S('tn'):mean(rows.map(r=>r.a.pctV));
+  const ex=rows.filter(r=>r.x&&r.x.res!=null),gEx=pond?ex.reduce((a,r)=>a+r.x.res,0)/Math.max(1,ex.reduce((a,r)=>a+(r.x.has||0),0)):mean(ex.map(r=>r.x.ha));
+  const card=(l,v,d='',neg=false)=>`<div class="kpi"><div class="l">${l}</div><div class="v ${neg?'neg':''}">${v}</div><div class="d">${d}</div></div>`;
+  const nUp=rows.filter(r=>r.a.idx>0).length;
+  $('#kpisCom').innerHTML=card(`Precio obtenido vs comparativo · ${promLabel('rf').toLowerCase()}`,sgn(gIdx),'',gIdx<0)+card('Resultado comercial de la campaña (U$/ha)',nf(gHa),'contra el precio comparativo',gHa<0)+card('Vendieron por encima del comparativo',`${nUp} de ${rows.length}`)+card('Producción vendida al cierre',pf(gV),'el resto quedó en stock al 30/6')+card(`Venta de existencias ${p||''} (U$/ha)`,ex.length?nf(gEx):'–',ex.length?`${ex.length} empresas, por ha de existencias`:'sin datos',gEx<0);
+  /* ranking */
+  const rk=[...rows].sort((a,b)=>(b.totHa??-1e9)-(a.totHa??-1e9));
+  const G1='#1f6fc9',G2='#f2a600';legend('#legComRk',[{n:'Resultado de la campaña vs comparativo',c:G1},{n:`Venta de existencias ${p||''}`,c:G2}]);
+  barH($('#chComRk'),rk.map(r=>({label:r.emp,v:r.totHa,pair:[{n:'Campaña',v:r.a.ha,c:G1},{n:'Existencias',v:r.exHa??0,c:G2}],tip:`<b>${r.emp} · ${c}</b><div class="r"><span>Campaña vs comparativo</span><span>${nf(r.a.ha)} U$/ha</span></div><div class="r"><span>Existencias ${p}</span><span>${r.exHa==null?'–':nf(r.exHa)+' U$/ha'}</span></div><div class="r"><span><b>Total</b></span><span><b>${nf(r.totHa)} U$/ha</b></span></div>`})),{yfmt:v=>nf(v)});
+  /* consistencia histórica */
+  const hist=e=>{const v=CAMPS.map(cc=>{const a=comAgg(e,cc);return a?a.idx:null}).filter(x=>x!=null);return {n:v.length,up:v.filter(x=>x>0).length,avg:mean(v)}};
+  let t=`<table><thead><tr><th style="text-align:left">Empresa</th><th>Total U$/ha</th><th>Campaña U$/ha</th><th>Existencias U$/ha</th><th>Precio obtenido vs comparativo</th><th>% vendido al cierre</th><th>Lo vendido vs comparativo</th><th>Stock al 30/6 vs comparativo</th><th>Historial sobre el comparativo</th><th style="text-align:left">Comportamiento</th></tr></thead><tbody>`;
+  const beh=r=>{const a=r.a,B=[];if(a.pctV!=null)B.push(a.pctV>=.8?'vende casi todo en la campaña':a.pctV<=.5?'retiene mucho grano':'vende parte y retiene parte');
+    if(a.idxV!=null&&a.idxS!=null)B.push(a.idxV>a.idxS?'le fue mejor con lo vendido que con lo retenido':'le fue mejor con lo retenido');if(r.x&&r.x.res!=null)B.push(r.x.res>=0?'ganó vendiendo existencias':'perdió vendiendo existencias');return B.join('; ')};
+  rk.forEach((r,i)=>{const h=hist(r.emp);t+=`<tr><td style="text-align:left"><b>${i+1}. ${r.emp}</b></td><td class="${r.totHa<0?'neg':''}"><b>${nf(r.totHa)}</b></td><td class="${r.a.ha<0?'neg':''}">${nf(r.a.ha)}</td><td class="${r.exHa<0?'neg':''}">${r.exHa==null?'–':nf(r.exHa)}</td><td class="hm ${hmC(r.a.idx)}">${sgn(r.a.idx)}</td><td>${pf(r.a.pctV)}</td><td class="${r.a.idxV<0?'neg':''}">${sgn(r.a.idxV)}</td><td class="${r.a.idxS<0?'neg':''}">${sgn(r.a.idxS)}</td><td>${h.up} de ${h.n} (prom. ${sgn(h.avg)})</td><td style="text-align:left;white-space:normal;min-width:300px;font-size:12px">${beh(r)}</td></tr>`});
+  $('#tbComRk').innerHTML=t+`</tbody></table><p class="note">«Precio obtenido» = precio neto de producción (columna V de MB y MN), que pondera lo vendido y lo que quedó en stock valuado al 30/6. «Lo vendido» usa el precio neto de lo vendido; «Stock al 30/6», el precio neto disponible al 30/6. Existencias por ha agrícola de la campaña.</p>`;
+  /* lectura */
+  const L=[],top=rk.slice(0,3),bot=rk.slice(-2).reverse();
+  L.push(`Mejores vendedoras de ${c}: ${top.map(r=>`<b>${r.emp}</b> (${nf(r.totHa)} U$/ha)`).join(', ')}. Al final: ${bot.map(r=>`${r.emp} (${nf(r.totHa)} U$/ha)`).join(', ')}.`);
+  const ret=rows.filter(r=>r.a.pctV!=null&&r.a.pctV<=.5),ven=rows.filter(r=>r.a.pctV!=null&&r.a.pctV>=.8);
+  if(ret.length&&ven.length)L.push(`Las que retuvieron mucho grano (vendieron la mitad o menos al cierre: ${ret.map(r=>r.emp).join(', ')}) obtuvieron en promedio ${sgn(mean(ret.map(r=>r.a.idx)))} contra el comparativo; las que vendieron casi todo (${ven.map(r=>r.emp).join(', ')}), ${sgn(mean(ven.map(r=>r.a.idx)))}.`);
+  const cons=EMPS.map(e=>({e,...hist(e)})).filter(o=>o.n>=3).sort((a,b)=>b.up/b.n-a.up/a.n||b.avg-a.avg);if(cons.length)L.push(`Más consistentes en el tiempo: ${cons.slice(0,3).map(o=>`${o.e} (${o.up} de ${o.n} campañas sobre el comparativo)`).join(', ')}.`);
+  if(ex.length){const eb=[...ex].sort((a,b)=>b.x.ha-a.x.ha);L.push(`Venta de existencias ${p}: mejor ${eb[0].emp} (${nf(eb[0].x.ha)} U$/ha de existencias), peor ${eb[eb.length-1].emp} (${nf(eb[eb.length-1].x.ha)} U$/ha). ${ex.filter(r=>r.x.res>0).length} de ${ex.length} ganaron al vender su stock.`)}
+  $('#cmtCom').innerHTML=`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  /* por cultivo */
+  const cu=[...new Set(MB.filter(m=>m.camp===c&&m.act==='Agricola'&&m.tn>0&&m.pcomp>0).map(m=>m.cult))].map(k=>({k,s:MB.filter(m=>m.camp===c&&m.cult===k).reduce((a,m)=>a+m.sup,0)})).sort((a,b)=>b.s-a.s).map(o=>o.k).filter(k=>rows.some(r=>{const a=comAgg(r.emp,c,k);return a&&Math.abs(a.idx)>0.0005}));
+  $('#tComCult').textContent=`Precio obtenido vs comparativo por cultivo · ${c}`;
+  let u=`<table><thead><tr><th>Empresa</th>${cu.map(k=>`<th style="text-align:center">${k}</th>`).join('')}<th style="text-align:center">Total</th></tr></thead><tbody>`;
+  for(const r of rk){u+=`<tr><td>${r.emp}</td>${cu.map(k=>{const a=comAgg(r.emp,c,k);return `<td class="hm ${a?hmC(a.idx):''}" title="${a?`Precio ${nf(a.prod/a.tn)} vs comparativo ${nf(a.comp/a.tn)} U$/tn · ${nf(a.ha)} U$/ha`:''}">${a?sgn(a.idx):''}</td>`}).join('')}<td class="hm ${hmC(r.a.idx)}"><b>${sgn(r.a.idx)}</b></td></tr>`}
+  u+=`<tr class="tot"><td>Grupo</td>${cu.map(k=>{const as=rows.map(r=>comAgg(r.emp,c,k)).filter(Boolean);const v=pond?as.reduce((a,o)=>a+o.prod,0)/as.reduce((a,o)=>a+o.comp,0)-1:mean(as.map(o=>o.idx));return `<td class="hm">${sgn(v)}</td>`}).join('')}<td class="hm">${sgn(gIdx)}</td></tr>`;
+  $('#tbComCult').innerHTML=u+'</tbody></table><p class="note">Pasá el mouse por una celda para ver el precio obtenido y el comparativo en U$/tn. Se omiten los cultivos sin precio comparativo distinto del obtenido.</p>';
+  /* evolución */
+  const cs=CAMPS.filter(cc=>MB.some(m=>m.camp===cc&&m.pcomp>0));
+  let v=`<table><thead><tr><th>Empresa</th>${cs.map(cc=>`<th style="text-align:center">${cc.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}<th>Promedio</th><th>Campañas sobre el comparativo</th></tr></thead><tbody>`;
+  for(const o of EMPS.map(e=>({e,...hist(e)})).filter(o=>o.n).sort((a,b)=>b.avg-a.avg)){v+=`<tr><td>${o.e}</td>${cs.map(cc=>{const a=comAgg(o.e,cc);return `<td class="hm ${a?hmC(a.idx):''}">${a?sgn(a.idx):'·'}</td>`}).join('')}<td><b>${sgn(o.avg)}</b></td><td>${o.up} de ${o.n}</td></tr>`}
+  $('#tbComEvo').innerHTML=v+'</tbody></table>';
+  /* existencias */
+  const ce=[...new Set(EXI.map(x=>x.camp))].sort();
+  const sold=k=>{const m=/^(\d{4})-(\d{4})$/.exec(k);return m?`${+m[1]+1}-${+m[2]+1}`:k};
+  let w=`<table><thead><tr><th>Empresa</th>${ce.map(k=>`<th style="text-align:center">${sold(k).replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}<th>Promedio U$/ha</th><th>Veces con ganancia</th></tr></thead><tbody>`;
+  const ee=[...new Set(EXI.map(x=>x.emp))].map(e=>{const v=ce.map(k=>EXI.find(x=>x.emp===e&&x.camp===k));const hs=v.filter(x=>x&&x.ha!=null);return {e,v,avg:mean(hs.map(x=>x.ha)),up:hs.filter(x=>x.res>0).length,n:hs.length}}).sort((a,b)=>(b.avg??-1e9)-(a.avg??-1e9));
+  for(const o of ee)w+=`<tr><td>${o.e}</td>${o.v.map(x=>`<td class="hm ${x&&x.ha!=null?(x.ha>=30?'q1':x.ha>0?'q2':x.ha>-30?'q3':'q4'):''}" title="${x?`Venta U$ ${nf(x.venta)} · valor de cierre U$ ${nf(x.costo)} · resultado U$ ${nf(x.res)} · ${nf(x.has)} ha`:''}">${x&&x.ha!=null?nf(x.ha):'·'}</td>`).join('')}<td><b>${nf(o.avg)}</b></td><td>${o.up} de ${o.n}</td></tr>`;
+  $('#tbComExi').innerHTML=w+'</tbody></table><p class="note">Valores en U$ por hectárea de existencias (columna U$/ha de la hoja). Pasá el mouse para ver venta, valor de cierre y resultado.</p>';
+}
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
   const top=[],avg=[],bot=[];
@@ -1005,52 +1078,6 @@ function agro(emp,camp){
   const mz=rs.filter(m=>/^ma[ií]z/i.test(m.cult)).reduce((a,m)=>a+m.sup,0),sj=rs.filter(m=>/^soja/i.test(m.cult)).reduce((a,m)=>a+m.sup,0);o.maiz=mz/sup;o.soja=sj/sup;
   return o;
 }
-function rMejores(){
-  const k=state.ind,cs=rangoCamps(state.desdeM,state.hastaM),q=state.topq;
-  const T=[],Rr=[];const quien={};
-  for(const c of cs){const {top,all}=topSet(c,k,q);if(all.length<4)continue;
-    for(const o of all){const r=rowOf(o.emp,c);const rec={r,a:agro(o.emp,c),emp:o.emp,camp:c};(top.has(o.emp)?T:Rr).push(rec);quien[o.emp]=quien[o.emp]||{n:0,t:0,cs:[]};quien[o.emp].n++;if(top.has(o.emp)){quien[o.emp].t++;quien[o.emp].cs.push(c)}}}
-  const m=(arr,f)=>mean(arr.map(f));
-  $('#kpisM').innerHTML=`<div class="kpi"><div class="l">Casos «mejores»</div><div class="v">${T.length}</div><div class="d">empresa-campaña en ${cs.length} campañas</div></div>
-   <div class="kpi"><div class="l">${IT[k].l} mejores (${rLabel()})</div><div class="v">${rfmt(m(T,x=>val(x.r,k,rUni())))}</div></div>
-   <div class="kpi"><div class="l">${IT[k].l} resto (${rLabel()})</div><div class="v">${rfmt(m(Rr,x=>val(x.r,k,rUni())))}</div></div>
-   <div class="kpi"><div class="l">Brecha</div><div class="v">${rLabel()==='%'?fmt1.format((m(T,x=>val(x.r,k,rUni()))-m(Rr,x=>val(x.r,k,rUni())))*100)+' pp':nf(m(T,x=>val(x.r,k,rUni()))-m(Rr,x=>val(x.r,k,rUni())))}</div><div class="d">${rLabel()==='%'?'puntos porcentuales':'U$/ha por año'}</div></div>`;
-  const rowsDef=[
-   ['Escala y negocio'],
-   ['Superficie total (ha)',x=>x.r.sup,0,0],
-   ['% superficie agrícola',x=>{const a=R.find(r=>r.emp===x.emp&&r.camp===x.camp&&r.act==='Agricola');return a&&a.sup?a.sup/x.r.sup:null},'%',0],
-   ['% superficie propia (agrícola)',x=>x.a&&x.a.propia,'%',0],
-   ['Intensificación (ha sembradas / ha físicas)',x=>x.a&&x.a.intens,2,1],
-   ['% fina (trigo + cebada)',x=>x.a&&x.a.fina,'%',0],
-   ['% maíz',x=>x.a&&x.a.maiz,'%',0],
-   ['% soja',x=>x.a&&x.a.soja,'%',0],
-   ['Resultado de la empresa (U$/ha)'],
-   ...ITEMS.map(it=>[it.l,x=>val(x.r,it.k,'ha'),0,1,it.sub]),
-   ['Indicadores en %'],
-   ['Margen bruto / ingreso neto',x=>val(x.r,'mb','pct'),'%',1],['Margen neto / ingreso neto',x=>val(x.r,'mn','pct'),'%',1],['Resultado de gestión / ingreso neto',x=>val(x.r,'rg','pct'),'%',1],['Resultado final / ingreso neto',x=>val(x.r,'rf','pct'),'%',1],
-   ['Rentabilidad s/ activo',x=>x.r.roa,'%',1],['Rentabilidad s/ patrimonio neto',x=>x.r.roe,'%',1],
-   ['Agricultura (U$/ha sembrada)'],
-   ['Ingreso neto agrícola',x=>x.a&&x.a.in,0,1],
-   ['Gastos directos agrícolas',x=>x.a&&x.a.gd,0,-1],
-   ['  Labores contratistas',x=>x.a&&x.a.c_lab,0,-1],['  Semillas',x=>x.a&&x.a.c_sem,0,-1],['  Herbicidas',x=>x.a&&x.a.c_her,0,-1],['  Insecticidas',x=>x.a&&x.a.c_ins,0,-1],['  Fungicidas',x=>x.a&&x.a.c_fun,0,-1],['  Fertilizantes',x=>x.a&&x.a.c_fer,0,-1],['  Cosecha',x=>x.a&&x.a.c_cos,0,-1],['  Seguros',x=>x.a&&x.a.c_seg,0,-1],
-   ['Alquiler (U$/ha sembrada)',x=>x.a&&x.a.alq,0,-1],
-   ['Margen bruto agrícola',x=>x.a&&x.a.mb,0,1,1],
-   ['Rindes (tn/ha)'],
-   ...PRINC.map(c=>['  '+c,x=>x.a&&x.a['r_'+c],2,1]),
-  ];
-  let t=`<table><thead><tr><th></th><th>Mejores</th><th>Resto</th><th>Diferencia</th><th>Dif. %</th><th style="text-align:left;min-width:140px"></th></tr></thead><tbody>`;
-  const rowsOut=[];
-  for(const d of rowsDef){if(d.length===1){t+=`<tr class="grp"><td colspan="6">${d[0]}</td></tr>`;continue}
-    const [l,f,dec,dir,sub]=d;const a=m(T,f),b=m(Rr,f);if(a==null&&b==null)continue;
-    const df=a!=null&&b!=null?a-b:null,dp=df!=null&&b?df/Math.abs(b):null;
-    const F=v=>dec==='%'?pct(v):nf(v,dec);const good=dir===0||df==null?'':(df*dir>0?'pos':df*dir<0?'neg':'');
-    const w=dp==null?0:Math.min(60,Math.abs(dp)*60);
-    t+=`<tr style="${sub?'font-weight:650':''}"><td>${l.replace(/^  /,'&nbsp;&nbsp;&nbsp;')}</td><td>${F(a)}</td><td>${F(b)}</td><td class="${good}">${df==null?'–':(df>0?'+':'')+(dec==='%'?fmt0.format(df*100)+' pp':nf(df,dec))}</td><td class="${good}">${dp==null||dec==='%'?'':(dp>0?'+':'')+fmt0.format(dp*100)+'%'}</td><td style="text-align:left">${dp==null||dec==='%'?'':`<span class="dbar" style="width:${w}px;background:${good==='pos'?css('--pos'):good==='neg'?css('--neg'):css('--mid')}"></span>`}</td></tr>`}
-  $('#tbMej').innerHTML=t+'</tbody></table>';
-  const qs=Object.entries(quien).sort((a,b)=>b[1].t/b[1].n-a[1].t/a[1].n||b[1].t-a[1].t);
-  $('#tbMejQ').innerHTML=`<table><thead><tr><th>Empresa</th><th>Veces entre las mejores</th><th>Campañas analizadas</th><th>% de las veces</th><th style="text-align:left">Campañas</th></tr></thead><tbody>${qs.map(([e,o])=>`<tr><td><b>${e}</b></td><td>${o.t}</td><td>${o.n}</td><td>${pct(o.t/o.n)}</td><td style="text-align:left">${o.cs.join(', ')}</td></tr>`).join('')}</tbody></table>`;
-}
-
 function rCultivos(){
   const c=state.camp,cu=state.cult;
   $('#tCult').textContent=`${cu} · ${c}${state.zona!=='Todas'?' · Zona '+state.zona:''}`;

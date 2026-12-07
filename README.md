@@ -5,7 +5,7 @@ Página web (GitHub Pages) que lee en vivo la planilla consolidada **Gestiones**
 1. **Panorama**: resultados del grupo en la campaña (margen bruto, margen neto, resultado de gestión, resultado final) y evolución del 25% superior, el promedio y el 25% inferior.
 2. **Ranking por campaña**: empresas ordenadas por el indicador elegido y cuadro de resultados completo (cascada desde ingreso neto hasta resultado final).
 3. **Evolución por empresa**: mapa de calor empresa × campaña coloreado por cuartil, con consistencia (veces en el 25% superior / inferior) y comparación de hasta 4 empresas.
-4. **Mejores vs resto**: qué diferencia a las empresas con mejores resultados: escala, % agrícola, tenencia de la tierra, intensificación, mezcla de cultivos, cascada de resultados, gastos directos por rubro, alquiler y rindes.
+4. **Análisis comercial**: precio neto de producción contra el precio neto comparativo por empresa, campaña y cultivo, venta de existencias de la campaña anterior y ranking de quién vende mejor.
 5. **Cultivos**: por cultivo y campaña, rinde, precio, ingreso, gastos directos, alquiler y margen bruto por empresa.
 6. **Análisis patrimonial**: liquidez, prueba ácida, estructura, endeudamiento, exposición en dólares, rentabilidad, composición del balance y origen y aplicación de fondos (hoja Patrimonial).
 7. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
