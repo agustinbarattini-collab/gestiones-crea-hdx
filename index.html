@@ -140,6 +140,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <section>
       <h2 id="tRank">Ranking</h2>
       <p class="lead">Empresas ordenadas por el indicador elegido. La línea gris es el promedio del grupo.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Apertura por actividad<span class="seg" id="fAct"><button data-v="no" aria-pressed="true">Sin apertura</button><button data-v="si">Agricultura y ganadería</button></span></label><span id="legAct" class="actleg" style="align-self:end;padding-bottom:6px"></span></div>
       <div class="card"><div class="chart" id="chRank"></div></div>
     </section>
     <section>
@@ -316,7 +317,7 @@ const KPI_SEL=[...ITEMS.map(i=>i.k),'roa','roe'];
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[]};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no'};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -432,7 +433,7 @@ function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b
 seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
 $('#fPie').onchange=e=>{state.pie=e.target.value;render()};
 $('#fCmtC').onchange=e=>{state.cmtC=e.target.value;render()};seg('#fSub','sub');seg('#fCostU','costU');
-$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');
+$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -482,7 +483,8 @@ function barH(el,items,{ref=null,refLabel='',yfmt=nf}={}){
   for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${X(t)}" y="${h-6}" text-anchor="middle">${yfmt(t)}</text>`;
   items.forEach((it,i)=>{const y=m.t+i*(bh+gap),x0=X(Math.min(0,it.v)),x1=X(Math.max(0,it.v));
     s+=`<g class="b" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${bh+4}" fill="transparent"/><text x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:${css('--text')};font-weight:${it.bold?700:500}">${it.label}</text>
-    <rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${bh}" rx="4" fill="${it.c}"/>${it.v<0&&x0<m.l+44?`<text x="${x0+6}" y="${y+bh/2+4}" style="fill:#fff;font-weight:600">${yfmt(it.v)}</text>`:`<text x="${it.v<0?x0-6:x1+6}" y="${y+bh/2+4}" text-anchor="${it.v<0?'end':'start'}" style="fill:${css('--text')}">${yfmt(it.v)}</text>`}</g>`});
+    ${it.segs?(()=>{let o='',pp=0,nn=0;for(const g of it.segs){if(!g.v)continue;const a0=g.v>0?pp:nn,a1=a0+g.v;if(g.v>0)pp=a1;else nn=a1;const xa=X(Math.min(a0,a1)),xb=X(Math.max(a0,a1)),w=Math.max(1,xb-xa-1);
+      o+=`<rect x="${xa}" y="${y}" width="${w}" height="${bh}" rx="3" fill="${g.c}"/>`+(w>44?`<text x="${xa+w/2}" y="${y+bh/2+4}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:600">${yfmt(g.v)}</text>`:'')}return o})():`<rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${bh}" rx="4" fill="${it.c}"/>`}${it.v<0&&x0<m.l+44?`<text x="${x0+6}" y="${y+bh/2+4}" style="fill:#fff;font-weight:600">${yfmt(it.v)}</text>`:`<text x="${it.v<0?x0-6:x1+6}" y="${y+bh/2+4}" text-anchor="${it.v<0?'end':'start'}" style="fill:${css('--text')}">${yfmt(it.v)}</text>`}</g>`});
   if(ref!=null)s+=`<line x1="${X(ref)}" x2="${X(ref)}" y1="${m.t-6}" y2="${h-m.b}" stroke="${css('--text2')}" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(ref)}" y="${m.t-10}" text-anchor="middle" style="fill:${css('--text2')}">${refLabel}</text>`;
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.b').forEach(g=>{const it=items[+g.dataset.i];g.onmousemove=ev=>showTip(ev,it.tip||`<b>${it.label}</b><div class="r"><span>Valor</span><span>${yfmt(it.v)}</span></div>`);g.onmouseleave=hideTip});
@@ -685,6 +687,16 @@ function rRanking(){
   const P=PAL();const g=grupo(rows,k);
   const items=rows.map(r=>({label:r.emp,v:val(r,k),r})).sort((a,b)=>b.v-a.v).map((it,i,a)=>{const q=Math.min(4,1+Math.floor(i/a.length*4));
     return {...it,c:q===1?css('--q1'):q===4?css('--q4'):css('--mid'),tip:`<b>${it.label} · ${c}</b><div class="r"><span>${IT[k].l}</span><span>${fv(it.v)}</span></div><div class="r"><span>Superficie</span><span>${nf(it.r.sup)} ha</span></div><div class="r"><span>Posición</span><span>${i+1} de ${a.length}</span></div>`}});
+  const canAct=!(IT[k]&&IT[k].pct);$('#fAct').closest('label').classList.toggle('hidden',!canAct);
+  const AG='#2e7d32',GA='#a0522d',NA=css('--mid');let anyNA=false;
+  if(canAct&&state.act==='si')for(const it of items){const r=it.r,f=x=>x==null?0:state.uni==='ha'?(r.sup?x/r.sup:0):state.uni==='pct'?(r.in>0?x/r.in:0):x;
+    const ra=R.find(o=>o.emp===r.emp&&o.camp===c&&o.act==='Agricola'),rg=R.find(o=>o.emp===r.emp&&o.camp===c&&o.act==='Ganaderia');
+    const a=f(ra&&ra[k]),g=f(rg&&rg[k]),rest=it.v-a-g;const segs=[{n:'Agricultura',v:a,c:AG},{n:'Ganadería',v:g,c:GA}];
+    if(!ra&&!rg){segs.length=0;segs.push({n:'Sin apertura',v:it.v,c:NA});anyNA=true}else if(Math.abs(rest)>Math.abs(it.v)*0.005+1e-9){segs.push({n:'Sin apertura',v:rest,c:NA});anyNA=true}
+    it.segs=segs;it.tip+=segs.map(sg=>`<div class="r"><span>${sg.n}</span><span>${fv(sg.v)}</span></div>`).join('')}
+  const allNA=canAct&&state.act==='si'&&items.every(it=>it.segs&&it.segs.length===1&&it.segs[0].n==='Sin apertura');
+  if(allNA){items.forEach(it=>{delete it.segs});$('#legAct').innerHTML=`<span>La hoja Resumen no abre ${IT[k].l.toLowerCase()} por actividad: se muestra sin apertura.</span>`}else
+  $('#legAct').innerHTML=canAct&&state.act==='si'?`<span><i style="background:${AG}"></i>Agricultura</span><span><i style="background:${GA}"></i>Ganadería</span>${anyNA?`<span><i style="background:${NA}"></i>Sin apertura por actividad</span>`:''}`:'';
   barH($('#chRank'),items,{ref:state.uni==='tot'&&state.prom==='pond'?null:g,refLabel:promLabel(),yfmt:fv});
   const emps=items.map(i=>i.label);
   let t=`<table><thead><tr><th>${uniLabel()}</th>${emps.map(e=>`<th>${e}</th>`).join('')}<th>${promLabel()}</th></tr></thead><tbody>`;
