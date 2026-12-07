@@ -213,6 +213,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <h3 style="margin-top:8px">Índice de rinde por empresa y cultivo</h3>
       <p class="lead">Todos los cultivos de la campaña juntos. Elegí si el índice es contra el promedio propio de cada empresa o contra el grupo; con «El grupo» elegís a la derecha si es todo el grupo, cada empresa contra su zona o solo una zona.</p>
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Índice vs<span class="seg" id="fMtz"><button data-v="propio" aria-pressed="true">Su promedio</button><button data-v="grupo">El grupo</button></span></label><label id="lMtzZ" class="hidden">Grupo de comparación<select id="fMtzZ"></select></label></div>
+      <div class="chips" id="chipsMtz" style="margin-bottom:10px"></div>
       <div class="card tablewrap" id="tbMtz"></div>
       </div>
       <div data-sub="cost" class="hidden">
@@ -313,7 +314,7 @@ const KPI_SEL=['rg','rf','ebit','mn','mb','roa','roe','in','cd','adm','ger','arr
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[]};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[]};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -800,8 +801,14 @@ function rMatriz(c,inZ0){
   $('#lMtzZ').classList.toggle('hidden',state.mtz!=='grupo');
   const zsel=state.mtz==='grupo'&&!['total','propia'].includes(state.mtzZ)?state.mtzZ:null;
   const inZ=zsel?(m=>m.zona===zsel):inZ0;const bg=state.mtzZ==='propia'?'zona':'total';
-  const cults=[...new Set(MB.filter(m=>m.camp===c&&m.act==='Agricola'&&inZ(m)&&m.tn).map(m=>m.cult))];
+  let cults=[...new Set(MB.filter(m=>m.camp===c&&m.act==='Agricola'&&inZ(m)&&m.tn).map(m=>m.cult))];
   const sz=cu=>MB.filter(m=>m.camp===c&&m.cult===cu&&inZ(m)).reduce((a,m)=>a+m.sup,0);cults.sort((a,b)=>sz(b)-sz(a));
+  const PRIN=['soja 1°','soja 2°','maíz tardio','maíz tardío','maíz temprano','trigo','girasol','cebada'];
+  if(!state.mtzC)state.mtzC=new Set(cults.filter(cu=>PRIN.includes(cu.toLowerCase())));
+  const nE=cu=>new Set(MB.filter(m=>m.camp===c&&m.cult===cu&&inZ(m)&&m.tn).map(m=>m.emp)).size;
+  $('#chipsMtz').innerHTML=`<span style="font-size:12px;color:var(--text2);align-self:center">Cultivos a mostrar:</span>`+cults.map(cu=>`<button data-c="${cu}" aria-pressed="${state.mtzC.has(cu)}" title="${nE(cu)} empresa(s)">${cu} <span style="opacity:.6">${nE(cu)}</span></button>`).join('')+`<button data-c="__todos" style="margin-left:8px">Todos</button><button data-c="__princ">Principales</button>`;
+  $('#chipsMtz').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset.c;if(k==='__todos')state.mtzC=new Set(cults);else if(k==='__princ')state.mtzC=new Set(cults.filter(cu=>PRIN.includes(cu.toLowerCase())));else state.mtzC.has(k)?state.mtzC.delete(k):state.mtzC.add(k);render()};
+  const shown=cults.filter(cu=>state.mtzC.has(cu));cults.length=0;cults.push(...shown);
   const M={};for(const cu of cults)for(const o of indices(c,cu,inZ,bg)){(M[o.e]=M[o.e]||{})[cu]=o}
   const f=o=>o?(state.mtz==='propio'?o.ip:o.ig):null;
   const emps=Object.keys(M).filter(showE).map(e=>({e,avg:mean(cults.map(cu=>f(M[e][cu])))})).sort((a,b)=>(b.avg||0)-(a.avg||0));
@@ -809,7 +816,7 @@ function rMatriz(c,inZ0){
   const cell=(o)=>{const v=f(o);if(v==null)return '<td class="hm z">·</td>';return `<td class="hm ${cls(v)}" title="Rinde ${nf(o.r,2)} tn/ha · promedio propio ${nf(o.hp,2)} · grupo ${nf(o.g,2)}">${fmt0.format(v*100)}</td>`};
   const lbl=state.mtz==='propio'?'su propio promedio':state.mtzZ==='propia'?'su zona':zsel?'las empresas de la zona '+zsel:'todo el grupo';
   $('#tbMtz').innerHTML=`<table><thead><tr><th>Empresa</th>${cults.map(cu=>`<th style="text-align:center">${cu}</th>`).join('')}<th>Promedio</th></tr></thead><tbody>${emps.map(x=>`<tr><td><b>${x.e}</b></td>${cults.map(cu=>cell(M[x.e][cu])).join('')}<td><b>${x.avg==null?'–':fmt0.format(x.avg*100)}</b></td></tr>`).join('')}</tbody></table>
-  <p class="note">Índice de rinde ${c} vs ${lbl} (100 = igual). Colores: <span class="sw" style="background:var(--q1)"></span> 110 o más · <span class="sw" style="background:var(--q2)"></span> 100 a 110 · <span class="sw" style="background:var(--q3)"></span> 90 a 100 · <span class="sw" style="background:var(--q4)"></span> menos de 90. Cultivos ordenados por superficie. Pasá el mouse por una celda para ver el rinde.</p>`;
+  <p class="note">Índice de rinde ${c} vs ${lbl} (100 = igual). Colores: <span class="sw" style="background:var(--q1)"></span> 110 o más · <span class="sw" style="background:var(--q2)"></span> 100 a 110 · <span class="sw" style="background:var(--q3)"></span> 90 a 100 · <span class="sw" style="background:var(--q4)"></span> menos de 90. Cultivos ordenados por superficie; con los botones de arriba elegís cuáles ver (el número es cuántas empresas lo hicieron). Pasá el mouse por una celda para ver el rinde.</p>`;
 }
 
 function rEmpresa(){
