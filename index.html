@@ -195,7 +195,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Zona<select id="fZona"></select></label><label>Cultivo<select id="fCult"></select></label><label>Sección<span class="seg" id="fSub"><button data-v="general" aria-pressed="true">General</button><button data-v="prod">Producción</button><button data-v="cost">Costos</button></span></label></div>
       <div data-sub="general">
         <div class="grid2" style="grid-template-columns:2fr 1fr">
-          <div class="card"><h3>Composición de cultivos por campaña (% de la superficie sembrada)</h3><div class="legend" id="legComp"></div><div class="chart" id="chComp"></div></div>
+          <div class="card"><h3>Composición de cultivos por campaña (% de la superficie física)</h3><div class="legend" id="legComp"></div><div class="chart" id="chComp"></div></div>
           <div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">Proporción de cultivos<select id="fPie" style="font-size:12px;padding:3px 6px"></select></h3><div class="chart" id="chPie"></div><div id="legPie" style="font-size:12px"></div></div>
         </div>
         <div class="card tablewrap" id="tbCult"></div></div>
@@ -500,13 +500,13 @@ function stackH(el,rows,groups,{yfmt=nf}={}){
   el.querySelectorAll('g.b').forEach(g=>{const r=rows[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${r.label}</b>`+groups.map((gr,j)=>`<div class="r"><span><span class="sw" style="background:${gr.c}"></span> ${gr.n}</span><span>${yfmt(r.parts[j])}</span></div>`).join('')+`<div class="r"><span><b>Total</b></span><span><b>${yfmt(r.parts.reduce((a,b)=>a+(b||0),0))}</b></span></div>`);g.onmouseleave=hideTip});
 }
 function rCompos(inZ){
-  const xs=MB.filter(m=>m.act==='Agricola'&&m.sup&&inZ(m));
+  const xs=MB.filter(m=>m.act==='Agricola'&&m.supF>0&&inZ(m));
   const fam=c=>c.replace(/ No GMO$/i,'');
-  const totC={};for(const m of xs)totC[fam(m.cult)]=(totC[fam(m.cult)]||0)+m.sup;
+  const totC={};for(const m of xs)totC[fam(m.cult)]=(totC[fam(m.cult)]||0)+m.supF;
   const top=Object.keys(totC).sort((a,b)=>totC[b]-totC[a]).slice(0,7);const cat=c=>top.includes(fam(c))?fam(c):'Otros';
   const cats=[...top,'Otros'];const P=PAL();const col=c=>c==='Otros'?css('--mid'):P[top.indexOf(c)];
   const cs=CAMPS.filter(c=>xs.some(m=>m.camp===c));
-  const sh=cs.map(c=>{const o={};let t=0;for(const m of xs.filter(m=>m.camp===c)){o[cat(m.cult)]=(o[cat(m.cult)]||0)+m.sup;t+=m.sup}return {c,t,p:cats.map(k=>(o[k]||0)/t)}});
+  const sh=cs.map(c=>{const o={};let t=0;for(const m of xs.filter(m=>m.camp===c)){o[cat(m.cult)]=(o[cat(m.cult)]||0)+m.supF;t+=m.supF}return {c,t,p:cats.map(k=>(o[k]||0)/t)}});
   legend('#legComp',cats.map(k=>({n:k,c:col(k)})));
   /* barras apiladas 100% */
   const el=$('#chComp'),W=Math.max(el.clientWidth||700,320),h=320,m={l:40,r:8,t:8,b:28},iw=W-m.l-m.r,ih=h-m.t-m.b,bw=iw/cs.length;
