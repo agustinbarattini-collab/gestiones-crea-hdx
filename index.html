@@ -461,7 +461,7 @@ function lineChart(el,xs,series,{h=300,yfmt=shortM}={}){
   for(const se of series){let d='',pen=false;se.v.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i)+','+Y(v);pen=true});
     s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w||2}" ${se.dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
     se.v.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${se.w>2?4:3}" fill="${se.c}" stroke="${css('--surface')}" stroke-width="2"/>`})
-    if(se.labels)se.v.forEach((v,i)=>{if(v!=null)s+=`<text x="${X(i)}" y="${se.below?Y(v)+17:Y(v)-9}" text-anchor="middle" style="fill:${se.lc||css('--text')};font-size:11px;font-weight:600;paint-order:stroke;stroke:${css('--surface')};stroke-width:3px">${(se.lfmt||yfmt)(v)}</text>`})}
+    if(se.labels)se.v.forEach((v,i)=>{if(v!=null)s+=`<text x="${X(i)+(i===0?-4:0)}" y="${se.below?Y(v)+17:Y(v)-9}" text-anchor="${i===0?'start':i===se.v.length-1?'end':'middle'}" style="fill:${se.lc||css('--text')};font-size:11px;font-weight:600;paint-order:stroke;stroke:${css('--surface')};stroke-width:3px">${(se.lfmt||yfmt)(v)}</text>`})}
   s+=`<line id="xh" y1="${m.t}" y2="${m.t+ih}" stroke="${css('--text3')}" stroke-width="1" visibility="hidden"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
   el.innerHTML=s;const svg=el.querySelector('svg'),xh=svg.querySelector('#xh');
   svg.onmousemove=ev=>{const p=svg.getBoundingClientRect(),sx=(ev.clientX-p.left)*W/p.width;const i=Math.max(0,Math.min(xs.length-1,Math.round((sx-m.l)/(iw/(Math.max(1,xs.length-1))))));
@@ -654,7 +654,7 @@ function rPanorama(){
   $('#kpis').innerHTML=h;
   const k=state.ind,b=bandas(k);
   $('#tEvo').textContent=`Evolución del grupo · ${IT[k].l} (${uniLabel()})`;
-  const S=[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3},{n:'25% inferior',c:css('--s2'),v:b.bot}];
+  const S=[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
   legend('#legEvo',S);lineChart($('#chEvo'),CAMPS,S,{yfmt:fv});
   let t=`<table><thead><tr><th>Campaña</th><th>Empresas</th><th>Superficie (ha)</th>${['mb','mn','ebit','rg','rf'].map(k=>`<th>${IT[k].l}</th>`).join('')}<th>Mejor empresa (${IT[k].l})</th></tr></thead><tbody>`;
   for(const c of [...CAMPS].reverse()){const rows=tot().filter(r=>r.camp===c);if(!rows.length)continue;const rk=rankCamp(c,k);
@@ -716,7 +716,7 @@ function rEvolucion(){
   $('#chipsEmp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const e=b.dataset.e;if(state.cmp.includes(e))state.cmp=state.cmp.filter(x=>x!==e);else{state.cmp.push(e);if(state.cmp.length>4)state.cmp.shift()}rEvolucion()};
   const P=PAL();const allC=CAMPS;
   const SL=[P[0],P[1],P[2],P[6]];const S=state.cmp.map((e,i)=>({n:e,c:SL[i],v:allC.map(c=>val(rowOf(e,c),k))}));
-  S.push({n:promLabel(),c:css('--mid'),v:allC.map(c=>{const rows=tot().filter(r=>r.camp===c);return rows.length>=3?grupo(rows,k):null}),dash:1});
+  S.push({n:promLabel(),c:css('--mid'),v:allC.map(c=>{const rows=tot().filter(r=>r.camp===c);return rows.length>=3?grupo(rows,k):null}),dash:1,labels:1,below:1,lc:css('--text2')});
   legend('#legCmp',S);lineChart($('#chCmp'),allC,S,{yfmt:fv});
 }
 
@@ -848,7 +848,7 @@ function rEmpresa(){
   const e=state.emp,k=state.ind;
   $('#tEmp').textContent=`${e} · ${IT[k].l} (${uniLabel()})`;
   const b=bandas(k);
-  const S=[{n:e,c:css('--s1'),v:CAMPS.map(c=>val(rowOf(e,c),k)),w:3},{n:'25% superior',c:css('--s3'),v:b.top,dash:1},{n:promLabel(),c:css('--mid'),v:b.avg,dash:1}];
+  const S=[{n:e,c:css('--s1'),v:CAMPS.map(c=>val(rowOf(e,c),k)),w:3},{n:'25% superior',c:css('--s3'),v:b.top,dash:1},{n:promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}];
   legend('#legEmp',S);lineChart($('#chEmp'),CAMPS,S,{yfmt:fv});
   const cs=CAMPS.filter(c=>rowOf(e,c));
   let t=`<table><thead><tr><th>${uniLabel()}</th>${cs.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
