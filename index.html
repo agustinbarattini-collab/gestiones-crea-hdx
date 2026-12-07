@@ -276,6 +276,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <p class="lead">Qué cambió en el balance entre el inicio y el cierre. La plata sale de una ganancia, de tomar más deuda o de achicar algún activo, y va a hacer crecer activos, a pagar deuda o a cubrir un quebranto.</p>
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Ver<select id="fFonE"></select></label></div>
       <div class="card" id="cmtFon"></div>
+      <div class="card" id="cuentaT"></div>
       <div class="grid2">
         <div class="card"><h3>¿De dónde salió y a dónde fue la plata?</h3><div class="legend" id="legFon1"></div><div class="chart" id="chFon1"></div></div>
         <div class="card"><h3>¿En qué moneda?</h3><div class="chart" id="chFon3"></div><p class="note" id="noteFon3"></p></div>
@@ -835,12 +836,34 @@ function fondos(c,es){const cat={},o={res:0,deuda:0,achique:0,activos:0,pago:0,q
       if(use>0){U?o.aU+=use:o.aP+=use}else{U?o.oU-=use:o.oP-=use}}
     const bn=patFlow(e,c,'b. neto');if(bn!=null){if(bn>=0)o.res+=bn;else o.queb-=bn}}
   if(o.res)cat['Resultado del ejercicio (ganancia)']=-o.res;if(o.queb)cat['Quebranto']=o.queb;
-  o.cat=cat;o.O=o.res+o.deuda+o.achique;o.Ap=o.activos+o.pago+o.queb;return o}
+  o.cat=cat;o.es=es;o.O=o.res+o.deuda+o.achique;o.Ap=o.activos+o.pago+o.queb;return o}
+const BLK={ac:'Activo corriente',anc:'Activo no corriente',pc:'Pasivo corriente',pnc:'Pasivo no corriente',res:'Resultado'};
+function fondosDet(c,es){const m={},dB={ac:0,anc:0,pc:0,pnc:0};
+  for(const e of es){for(const r of PAT){if(r.emp!==e||r.camp!==c||r.inf!=='patrimonial'||(r.i==null&&r.f==null))continue;const d=(r.f||0)-(r.i||0);if(!d)continue;
+      const b=r.cu.startsWith('activo no')?'anc':r.cu.startsWith('activo')?'ac':r.cu.startsWith('pasivos no')?'pnc':'pc';dB[b]+=d;
+      const A=b==='ac'||b==='anc',k=b+'|'+(A?cap(r.desc).replace(/ (u\$s|\$)$/i,''):fCatP(r.desc))+(r.mon==='u$s'?' en U$S':r.mon==='$'?' en $':'');m[k]=(m[k]||0)+(A?d:-d)}
+    const bn=patFlow(e,c,'b. neto');if(bn)m['res|'+(bn>0?'Ganancia del ejercicio':'Quebranto')]=(m['res|'+(bn>0?'Ganancia del ejercicio':'Quebranto')]||0)-bn}
+  const it=Object.entries(m).filter(([,v])=>Math.abs(v)>=1).map(([k,v])=>{const [b,n]=k.split('|');return {b,n,v}});return {it,dB}}
+function pasaje(dB){const a=dB.ac,n=dB.anc;if(a<0&&n>0)return {t:'De corriente a no corriente',x:Math.min(-a,n)};if(a>0&&n<0)return {t:'De no corriente a corriente',x:Math.min(a,-n)};if(a>=0&&n>=0)return {t:'Crecieron los dos',x:0};return {t:'Bajaron los dos',x:0}}
+function rCuentaT(c,es,who){const {it,dB}=fondosDet(c,es);const src=it.filter(o=>o.v<0),use=it.filter(o=>o.v>0);const tS=-src.reduce((a,o)=>a+o.v,0),tU=use.reduce((a,o)=>a+o.v,0),mx=Math.max(1,...it.map(o=>Math.abs(o.v)));
+  const ORD=['res','ac','anc','pc','pnc'],lbl={ac:'Activo corriente',anc:'Activo no corriente',pc:'Pasivo corriente',pnc:'Pasivo no corriente',res:'Resultado'};
+  const side=(arr,tot,col,verb)=>ORD.map(b=>{const xs=arr.filter(o=>o.b===b).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v));if(!xs.length)return '';const sb=xs.reduce((a,o)=>a+Math.abs(o.v),0);
+    return `<tr class="grp"><td>${lbl[b]}</td><td>${shortM(sb)}</td><td>${pct(sb/tot)}</td></tr>`+xs.map(o=>`<tr><td style="padding-left:18px">${verb(o)} ${verb(o)?o.n.charAt(0).toLowerCase()+o.n.slice(1):o.n}</td><td>${shortM(Math.abs(o.v))}</td><td style="text-align:left"><span class="dbar" style="width:${Math.max(2,Math.abs(o.v)/mx*120)}px;background:${col}"></span></td></tr>`).join('')}).join('');
+  const vS=o=>o.b==='res'?'':o.b==='ac'||o.b==='anc'?'Bajó':'Más',vU=o=>o.b==='res'?'':o.b==='ac'||o.b==='anc'?'Subió':'Pago de';
+  const tbl=(t,arr,tot,col,verb)=>`<div><h3 style="margin-bottom:4px">${t} · U$ ${shortM(tot)}</h3><table><tbody>${side(arr,tot,col,verb)}</tbody></table></div>`;
+  const P=pasaje(dB);
+  const lc=x=>x.charAt(0).toLowerCase()+x.slice(1);const inAC=b=>{const s=it.filter(o=>o.b===b&&o.v<0).sort((x,y)=>x.v-y.v)[0],u=it.filter(o=>o.b===b&&o.v>0).sort((x,y)=>y.v-x.v)[0];return s&&u?`dentro del ${lbl[b].toLowerCase()} se pasó de ${lc(s.n)} (−${shortM(-s.v)}) a ${lc(u.n)} (+${shortM(u.v)})`:''};
+  const r1=inAC('ac'),r2=inAC('anc');
+  const head=`<div class="kpis" style="margin-bottom:10px">${[['Activo corriente',dB.ac],['Activo no corriente',dB.anc],['Pasivo corriente',dB.pc],['Pasivo no corriente',dB.pnc]].map(([l,v])=>`<div class="kpi"><div class="l">Cambio ${l.toLowerCase()}</div><div class="v">${v>=0?'+':'−'}${shortM(Math.abs(v))}</div></div>`).join('')}<div class="kpi"><div class="l">Pasaje entre corriente y no corriente</div><div class="v" style="font-size:17px">${P.t}</div><div class="d">${P.x?'por U$ '+shortM(P.x):''}</div></div></div>`;
+  const txt=`<p style="margin:0 0 12px">${P.x?`En ${who} hubo un pasaje <b>${P.t.toLowerCase()}</b> por U$ ${shortM(P.x)}: el activo corriente ${dB.ac<0?'bajó':'subió'} ${shortM(Math.abs(dB.ac))} y el no corriente ${dB.anc<0?'bajó':'subió'} ${shortM(Math.abs(dB.anc))}.`:`En ${who} no hubo pasaje entre corriente y no corriente: ${P.t.toLowerCase()} (activo corriente ${dB.ac>=0?'+':'−'}${shortM(Math.abs(dB.ac))}, no corriente ${dB.anc>=0?'+':'−'}${shortM(Math.abs(dB.anc))}).`}${[r1,r2].filter(Boolean).length?' Además, '+[r1,r2].filter(Boolean).join('; ')+'.':''}</p>`;
+  $('#cuentaT').innerHTML=`<h3>¿De qué rubros salió y a qué rubros fue? (por bloque del balance)</h3>`+head+txt+`<div class="grid2">${tbl('De dónde salió',src,tS,'#d9561a',vS)}${tbl('A dónde fue',use,tU,'#1f6fc9',vU)}</div><p class="note">Cada rubro separado por moneda ($ o U$S). «Bajó» un activo = se liberó plata; «Subió» = se invirtió. «Más» deuda = se tomó plata prestada; «Pago de» deuda = se usó plata para cancelarla.</p>`;
+  return {dB,P}}
 function rFondos(c,emps){
   if(state.fonE!=='grupo'&&!emps.includes(state.fonE))state.fonE='grupo';
   $('#fFonE').innerHTML=`<option value="grupo">Todo el grupo</option>`+emps.map(e=>`<option>${e}</option>`).join('');$('#fFonE').value=state.fonE;
   const es=state.fonE==='grupo'?emps:[state.fonE],F=fondos(c,es),who=state.fonE==='grupo'?'el grupo':state.fonE;
   $('#tFon').textContent=`Origen y aplicación de fondos · ${c}`;
+  rCuentaT(c,es,who);
   const G=[{n:'Resultado (ganancia)',c:'#2e7d32'},{n:'Más deuda',c:'#d9561a'},{n:'Achique de activos',c:'#f5a97c'},{n:'Crecimiento de activos',c:'#1f6fc9'},{n:'Pago de deuda',c:'#8fbdf0'},{n:'Quebranto',c:'#7b1e2e'}];
   legend('#legFon1',G);stackH($('#chFon1'),[{label:'De dónde salió',parts:[F.res,F.deuda,F.achique,0,0,0]},{label:'A dónde fue',parts:[0,0,0,F.activos,F.pago,F.queb]}],G,{yfmt:shortM});
   const items=Object.entries(F.cat).filter(([,v])=>Math.abs(v)>=1).map(([k,v])=>({label:k,v,c:v>0?'#1f6fc9':'#d9561a',tip:`<b>${k}</b><div class="r"><span>${v>0?'A dónde fue (aplicación)':'De dónde salió (origen)'}</span><span>U$ ${nf(Math.abs(v))}</span></div>`})).sort((a,b)=>b.v-a.v);
@@ -856,9 +879,9 @@ function rFondos(c,emps){
   const aT=F.aP+F.aU,oT=F.oP+F.oU;if(aT)L.push(`El ${pc(F.aU,aT)} de lo aplicado quedó en dólares y el ${pc(F.oU,oT)} de lo que salió de cuentas del balance vino de dólares. La posición neta en U$S ${F.uF>=F.uI?'subió':'bajó'} ${shortM(Math.abs(F.uF-F.uI))}.`);
   $('#cmtFon').innerHTML=L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="note">Sin movimientos cargados.</p>';
   /* tabla por empresa */
-  let t=`<table><thead><tr><th>Empresa</th><th>Fondos movidos</th><th>De resultado</th><th>De más deuda</th><th>De achicar activos</th><th>A crecer activos</th><th>A pagar deuda</th><th>A quebranto</th><th style="text-align:left">Principal destino</th><th style="text-align:left">Principal fuente</th><th>Aplicado en U$S</th></tr></thead><tbody>`;
+  let t=`<table><thead><tr><th>Empresa</th><th>Fondos movidos</th><th>De resultado</th><th>De más deuda</th><th>De achicar activos</th><th>A crecer activos</th><th>A pagar deuda</th><th>A quebranto</th><th style="text-align:left">Principal destino</th><th style="text-align:left">Principal fuente</th><th>Aplicado en U$S</th><th>Δ activo cte.</th><th>Δ activo no cte.</th><th style="text-align:left">Pasaje cte. / no cte.</th></tr></thead><tbody>`;
   const rowT=(l,X,cls='')=>{const ent=Object.entries(X.cat).sort((a,b)=>b[1]-a[1]);const d=ent[0]&&ent[0][1]>0?ent[0][0]:'–',f=ent.length&&ent[ent.length-1][1]<0?ent[ent.length-1][0]:'–';
-    return `<tr class="${cls}"><td>${l}</td><td>${shortM(X.O)}</td><td>${pc(X.res,X.O)}</td><td>${pc(X.deuda,X.O)}</td><td>${pc(X.achique,X.O)}</td><td>${pc(X.activos,X.Ap)}</td><td>${pc(X.pago,X.Ap)}</td><td>${pc(X.queb,X.Ap)}</td><td style="text-align:left">${d}</td><td style="text-align:left">${f}</td><td>${pc(X.aU,X.aP+X.aU)}</td></tr>`};
+    return `<tr class="${cls}"><td>${l}</td><td>${shortM(X.O)}</td><td>${pc(X.res,X.O)}</td><td>${pc(X.deuda,X.O)}</td><td>${pc(X.achique,X.O)}</td><td>${pc(X.activos,X.Ap)}</td><td>${pc(X.pago,X.Ap)}</td><td>${pc(X.queb,X.Ap)}</td><td style="text-align:left">${d}</td><td style="text-align:left">${f}</td><td>${pc(X.aU,X.aP+X.aU)}</td>${(()=>{const D=fondosDet(c,X.es).dB,P=pasaje(D);return `<td class="${D.ac<0?'neg':''}">${shortM(D.ac)}</td><td class="${D.anc<0?'neg':''}">${shortM(D.anc)}</td><td style="text-align:left">${P.t}${P.x?' ('+shortM(P.x)+')':''}</td>`})()}</tr>`};
   for(const e of emps)t+=rowT(e,fondos(c,[e]));t+=rowT('Todo el grupo',fondos(c,emps),'tot');
   $('#tbFon').innerHTML=t+'</tbody></table><p class="note">Porcentajes de «De…» sobre el total que salió; de «A…» sobre el total aplicado. Lo que sale de un lado entra en el otro, así que los dos totales deberían coincidir.</p>';
 }
