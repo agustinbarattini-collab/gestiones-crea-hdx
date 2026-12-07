@@ -105,6 +105,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <a data-t="evolucion">Evolución por empresa</a>
     <a data-t="mejores">Mejores vs resto</a>
     <a data-t="cultivos">Cultivos</a>
+    <a data-t="patrimonial">Análisis patrimonial</a>
     <a data-t="empresa">Ficha de empresa</a>
   </nav>
 </header>
@@ -229,6 +230,44 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
   </div>
 
+  <!-- PATRIMONIAL -->
+  <div data-p="patrimonial" class="hidden">
+    <section>
+      <h2 id="tPat">Situación patrimonial del grupo</h2>
+      <p class="lead">Balance al cierre de la campaña (hoja Patrimonial, valores en U$). Debajo de cada valor, el cambio contra el inicio de la campaña.</p>
+      <div class="kpis" id="kpisPat"></div>
+      <div class="card" id="cmtPat"></div>
+    </section>
+    <section>
+      <h2>Índices patrimoniales por empresa</h2>
+      <p class="lead">Liquidez, estructura, endeudamiento, exposición en dólares y rentabilidad. La última columna es el grupo.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Momento<span class="seg" id="fPatM"><button data-v="f" aria-pressed="true">Cierre</button><button data-v="i">Inicio</button><button data-v="d">Variación</button></span></label></div>
+      <div class="card tablewrap" id="tbPat"></div>
+      <p class="note" id="notePat"></p>
+    </section>
+    <section>
+      <h2 id="tPatR">Comparar un índice</h2>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Índice<select id="fPatI"></select></label><label>Empresa en la evolución<select id="fPatE"></select></label></div>
+      <div class="grid2">
+        <div class="card"><h3 id="tPatBar">Ranking al cierre</h3><div class="chart" id="chPatBar"></div></div>
+        <div class="card"><h3 id="tPatEvo">Evolución por campaña (cierre)</h3><div class="legend" id="legPatEvo"></div><div class="chart" id="chPatEvo"></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>Cómo está armado el balance</h2>
+      <p class="lead">Cada barra es el 100% del activo al cierre. A la izquierda, en qué está invertido; a la derecha, cómo se financia.</p>
+      <div class="grid2">
+        <div class="card"><h3>Activo</h3><div class="legend" id="legPatA"></div><div class="chart" id="chPatA"></div></div>
+        <div class="card"><h3>Pasivo y patrimonio neto</h3><div class="legend" id="legPatP"></div><div class="chart" id="chPatP"></div></div>
+      </div>
+    </section>
+    <section>
+      <h2>Origen y aplicación de fondos · cuadro de resultados</h2>
+      <p class="lead">De dónde salieron los fondos de la campaña (movimientos de cuentas en pesos o en dólares, o el resultado del ejercicio) y en qué se aplicaron. A la derecha, el beneficio antes de intereses e impuestos (BAII) y cuánto se llevaron intereses, impuestos y retiros.</p>
+      <div class="card tablewrap" id="tbPatF"></div>
+    </section>
+  </div>
+
   <!-- EMPRESA -->
   <div data-p="empresa" class="hidden">
     <section>
@@ -316,8 +355,9 @@ const KPI_SEL=[...ITEMS.map(i=>i.k),'roa','roe'];
 /* ---------- estado ---------- */
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
+let PAT=[];  // Patrimonial: filas crudas
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no'};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -356,6 +396,8 @@ async function load(){
       MB.push(o);
     }
     /* Patrimonial: activo y pasivo (inicio y cierre) para rentabilidades */
+    PAT=[];if(pat&&pat.length){const H=pat[0].map(key),q=n=>H.indexOf(n);const Q={e:q('empresa'),c:q('campaña'),inf:q('informe'),cu:q('cuenta pat'),m:q('moneda'),d:q('descripcion'),i:q('inicio u$'),f:q('cierre u$'),df:q('diferencia'),disp:q('disponibilidad')};
+      for(const x of pat.slice(1)){const emp=norm(x[Q.e]).toUpperCase(),camp=norm(x[Q.c]);if(!emp||!camp)continue;PAT.push({emp,camp,inf:key(x[Q.inf]),cu:key(x[Q.cu]),mon:key(x[Q.m]),desc:norm(x[Q.d]),i:num(x[Q.i]),f:num(x[Q.f]),df:Q.df>=0?num(x[Q.df]):null,disp:key(x[Q.disp])})}}
     if(pat&&pat.length){h=pat[0].map(key);const P={e:h.indexOf('empresa'),c:h.indexOf('campaña'),inf:h.indexOf('informe'),cu:h.indexOf('cuenta pat'),i:h.indexOf('inicio u$'),f:h.indexOf('cierre u$')};
       const A={};for(const x of pat.slice(1)){if(key(x[P.inf])!=='patrimonial')continue;const cu=key(x[P.cu]);const t=cu.startsWith('activo')?'a':cu.startsWith('pasivo')?'p':null;if(!t)continue;
         const o=A[norm(x[P.e]).toUpperCase()+'|'+norm(x[P.c])]=A[norm(x[P.e]).toUpperCase()+'|'+norm(x[P.c])]||{aI:0,aC:0,pI:0,pC:0};o[t+'I']+=num(x[P.i])||0;o[t+'C']+=num(x[P.f])||0}
@@ -433,7 +475,7 @@ function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b
 seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
 $('#fPie').onchange=e=>{state.pie=e.target.value;render()};
 $('#fCmtC').onchange=e=>{state.cmtC=e.target.value;render()};seg('#fSub','sub');seg('#fCostU','costU');
-$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');
+$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');seg('#fPatM','patM');$('#fPatI').onchange=e=>{state.patI=e.target.value;render()};$('#fPatE').onchange=e=>{state.patE=e.target.value;render()};
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -635,9 +677,118 @@ function render(){
   document.querySelectorAll('[data-p]').forEach(d=>d.classList.toggle('hidden',d.dataset.p!==state.tab));
   $('#lCamp').classList.toggle('hidden',['evolucion','mejores','empresa'].includes(state.tab));
   $('#lEmp').classList.toggle('hidden',state.tab!=='empresa');
-  $('#lInd').classList.toggle('hidden',state.tab==='cultivos');$('#lUni').classList.toggle('hidden',state.tab==='cultivos');
+  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial'].includes(state.tab));
+  {const P=state.tab==='patrimonial',b=$('#fProm').querySelectorAll('button');b[0].textContent=P?'Mediana':'Simple';b[1].textContent=P?'Consolidado':'Ponderado por ha';$('#fProm').previousSibling.textContent=P?'Grupo como':'Promedio del grupo'}
   if(!R.length)return;
-  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,mejores:rMejores,cultivos:rCultivos,empresa:rEmpresa})[state.tab]();
+  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,mejores:rMejores,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial})[state.tab]();
+}
+
+/* ---------- Análisis patrimonial ---------- */
+const PAT_DISP=/caja|banco|inversi|^cr[eé]dito(?!s fiscales)|stock|invernada/i;
+function patSums(emp,camp,m){const xs=PAT.filter(r=>r.emp===emp&&r.camp===camp&&r.inf==='patrimonial');const o={AC:0,ACd:0,ACp:0,ACu:0,ANC:0,tierra:0,hac:0,PC:0,PCp:0,PCu:0,PNC:0,Pu:0,banc:0,Au:0};let any=false;
+  for(const r of xs){const v=r[m];if(v==null)continue;any=true;const d=r.desc.toLowerCase(),u=r.mon==='u$s';
+    if(r.cu.startsWith('activo corriente')){o.AC+=v;if(u){o.ACu+=v;o.Au+=v}else o.ACp+=v;if(r.disp==='disponible'||(!r.disp&&PAT_DISP.test(r.desc)))o.ACd+=v;if(d.includes('hacienda'))o.hac+=v}
+    else if(r.cu.startsWith('activo no corriente')){o.ANC+=v;if(u)o.Au+=v;if(d.includes('tierra'))o.tierra+=v;if(d.includes('hacienda'))o.hac+=v}
+    else if(r.cu.startsWith('pasivos corriente')){o.PC+=v;if(u){o.PCu+=v;o.Pu+=v}else o.PCp+=v;if(d.startsWith('bancari'))o.banc+=v}
+    else if(r.cu.startsWith('pasivos no corriente')){o.PNC+=v;if(u)o.Pu+=v;if(d.startsWith('bancari'))o.banc+=v}}
+  if(!any)return null;o.A=o.AC+o.ANC;o.P=o.PC+o.PNC;o.PN=o.A-o.P;return o.A>0?o:null}
+function patFlow(emp,camp,desc){const r=PAT.find(r=>r.emp===emp&&r.camp===camp&&r.inf==='resultado'&&r.desc.toLowerCase()===desc&&(r.df!=null||r.f!=null||r.i!=null));return r?(r.df!=null?r.df:r.f!=null?r.f:r.i):null}
+const dv=(a,b)=>b?a/b:null;
+const PIX=[
+ {g:'Liquidez'},
+ {k:'liq',l:'Liquidez corriente (activo cte. / pasivo cte.)',f:s=>dv(s.AC,s.PC),x:1,hi:1,warn:v=>v<1},
+ {k:'liqP',l:'Liquidez en $',f:s=>dv(s.ACp,s.PCp),x:1,hi:1},
+ {k:'liqU',l:'Liquidez en U$S',f:s=>dv(s.ACu,s.PCu),x:1,hi:1},
+ {k:'acida',l:'Prueba ácida (disponible / pasivo cte.)',f:s=>dv(s.ACd,s.PC),x:1,hi:1,warn:v=>v<1},
+ {k:'ctn',l:'Capital de trabajo neto / activo',f:s=>dv(s.AC-s.PC,s.A),hi:1,warn:v=>v<0},
+ {g:'Estructura del activo'},
+ {k:'ctA',l:'Activo corriente / activo (capital de trabajo)',f:s=>dv(s.AC,s.A),hi:1},
+ {k:'resp',l:'Activo no corriente / activo (respaldo)',f:s=>dv(s.ANC,s.A)},
+ {k:'tierra',l:'Tierra y mejoras / activo',f:s=>dv(s.tierra,s.A)},
+ {k:'hac',l:'Hacienda / activo',f:s=>dv(s.hac,s.A)},
+ {g:'Endeudamiento'},
+ {k:'endA',l:'Pasivo / activo',f:s=>dv(s.P,s.A),hi:0,warn:v=>v>.5},
+ {k:'endPN',l:'Pasivo / patrimonio neto',f:s=>dv(s.P,s.PN),hi:0,warn:v=>v>1||v<0},
+ {k:'ctF',l:'Pasivo corriente / activo (capital de trabajo financiado)',f:s=>dv(s.PC,s.A),hi:0},
+ {k:'pcP',l:'Deuda de corto plazo / deuda total',f:s=>dv(s.PC,s.P),hi:0},
+ {k:'banc',l:'Deuda bancaria / deuda total',f:s=>dv(s.banc,s.P)},
+ {k:'cobI',l:'Cobertura de intereses (BAII / intereses)',fl:(e,c)=>{const b=patFlow(e,c,'baii'),i=patFlow(e,c,'intereses');return b!=null&&i?b/Math.abs(i):null},x:1,hi:1,warn:v=>v<1.5},
+ {g:'Moneda'},
+ {k:'aU',l:'Activo en U$S / activo',f:s=>dv(s.Au,s.A)},
+ {k:'pU',l:'Pasivo en U$S / pasivo',f:s=>dv(s.Pu,s.P)},
+ {g:'Rentabilidad y crecimiento'},
+ {k:'pnv',l:'Variación del patrimonio neto (cierre vs inicio)',fl:(e,c)=>{const i=patSums(e,c,'i'),f=patSums(e,c,'f');return i&&f&&i.PN>0?f.PN/i.PN-1:null},hi:1,warn:v=>v<0},
+ {k:'rpn',l:'Rentabilidad s/ patrimonio neto',fl:(e,c)=>patFlow(e,c,'rentabilidad p. neto'),hi:1,warn:v=>v<0},
+ {k:'mv',l:'Margen de ventas',fl:(e,c)=>patFlow(e,c,'margen de ventas'),x:2,hi:1},
+ {k:'rot',l:'Rotación (facturación / activo)',fl:(e,c)=>patFlow(e,c,'rotación'),x:2,hi:1},
+ {k:'apal',l:'Apalancamiento',fl:(e,c)=>patFlow(e,c,'apalancamiento'),x:2},
+];
+const PI=Object.fromEntries(PIX.filter(i=>i.k).map(i=>[i.k,i]));
+const pfmt=(it,v)=>v==null||!isFinite(v)?'–':it.x?nf(v,it.x===2?2:2):pf(v);
+const patEmps=c=>[...new Set(PAT.filter(r=>r.camp===c&&r.inf==='patrimonial').map(r=>r.emp))].filter(e=>patSums(e,c,'f')).sort();
+function pVal(k,e,c,m){const it=PI[k];if(it.fl)return m==='d'?null:it.fl(e,c);if(m==='d'){const a=pVal(k,e,c,'f'),b=pVal(k,e,c,'i');return a!=null&&b!=null?a-b:null}const s=patSums(e,c,m);return s?it.f(s):null}
+function pGrp(k,c,m,emps=patEmps(c)){const it=PI[k];
+  if(m==='d'){const a=pGrp(k,c,'f',emps),b=pGrp(k,c,'i',emps);return a!=null&&b!=null&&!it.fl?a-b:null}
+  if(state.prom==='pond'&&!it.fl){const S={};let n=0;for(const e of emps){const s=patSums(e,c,m);if(!s)continue;n++;for(const q in s)S[q]=(S[q]||0)+s[q]}return n?it.f(S):null}
+  return quantile(emps.map(e=>pVal(k,e,c,m)),.5)}
+const pLab=()=>state.prom==='pond'?'Grupo consolidado':'Mediana grupo';
+const PCAMPS=()=>CAMPS.filter(c=>PAT.some(r=>r.camp===c&&r.inf==='patrimonial'));
+function rPatrimonial(){
+  const pc=PCAMPS();let c=state.camp;if(!pc.includes(c))c=pc[pc.length-1];
+  if(!c){$('#tPat').textContent='Sin datos en la hoja Patrimonial';return}
+  const emps=patEmps(c),m=state.patM,mL={f:'al cierre',i:'al inicio',d:'variación cierre − inicio'}[m];
+  $('#tPat').textContent=`Situación patrimonial del grupo · ${c} · ${emps.length} empresas con balance`+(c!==state.camp?` (la hoja Patrimonial no tiene ${state.camp})`:'');
+  const sum=(mm,q)=>emps.reduce((a,e)=>{const s=patSums(e,c,mm);return a+(s?s[q]:0)},0);
+  const dl=(a,b,f)=>a==null||b==null?'':`${a-b>=0?'▲':'▼'} ${f(Math.abs(a-b))} vs inicio`;
+  const card=(l,v,d)=>`<div class="kpi"><div class="l">${l}</div><div class="v ${typeof v==='string'&&v.startsWith('-')?'neg':''}">${v}</div><div class="d">${d}</div></div>`;
+  const pv=pc[pc.indexOf(c)-1];
+  let h=card('Activo total (U$)',shortM(sum('f','A')),dl(sum('f','A'),sum('i','A'),shortM))+card('Patrimonio neto (U$)',shortM(sum('f','PN')),dl(sum('f','PN'),sum('i','PN'),shortM));
+  for(const k of ['liq','acida','endA']){const it=PI[k],a=pGrp(k,c,'f',emps),b=pGrp(k,c,'i',emps);h+=card(`${it.l.split(' (')[0]} · ${pLab().toLowerCase()}`,pfmt(it,a),dl(a,b,v=>pfmt(it,v)))}
+  {const it=PI.rpn,a=pGrp('rpn',c,'f',emps),b=pv?pGrp('rpn',pv,'f'):null;h+=card(`Rentabilidad s/ PN · ${pLab().toLowerCase()}`,pfmt(it,a),b!=null?`${a-b>=0?'▲':'▼'} ${pf(Math.abs(a-b))} vs ${pv}`:'')}
+  $('#kpisPat').innerHTML=h;
+  /* lectura */
+  const L=[],nm=a=>a.map(o=>`${o.e} (${o.t})`).join(', ');
+  const by=k=>emps.map(e=>({e,v:pVal(k,e,c,'f')})).filter(o=>o.v!=null&&isFinite(o.v));
+  const liq=by('liq').filter(o=>o.v<1).map(o=>({e:o.e,t:nf(o.v,2)}));L.push(liq.length?`<b>${liq.length} de ${emps.length}</b> empresas cierran con liquidez corriente menor a 1, o sea que el activo corriente no alcanza para cubrir las deudas de corto plazo: ${nm(liq)}.`:`Todas las empresas cierran con liquidez corriente mayor a 1.`);
+  const ac=by('acida').filter(o=>o.v<1).map(o=>({e:o.e,t:nf(o.v,2)}));if(ac.length)L.push(`Con prueba ácida menor a 1 (lo disponible no cubre el pasivo corriente): ${nm(ac)}.`);
+  const en=by('endA').sort((a,b)=>b.v-a.v);if(en.length)L.push(`Más endeudadas sobre su activo: ${nm(en.slice(0,3).map(o=>({e:o.e,t:pf(o.v)})))}. Menos endeudadas: ${nm(en.slice(-2).reverse().map(o=>({e:o.e,t:pf(o.v)})))}.`);
+  const pnI=sum('i','PN'),pnF=sum('f','PN');if(pnI>0){const caen=by('pnv').filter(o=>o.v<0).map(o=>({e:o.e,t:pf(o.v)}));L.push(`El patrimonio neto del grupo ${pnF>=pnI?'creció':'cayó'} ${pf(Math.abs(pnF/pnI-1))} en la campaña.${caen.length?` Bajaron su patrimonio: ${nm(caen)}.`:' Ninguna empresa bajó su patrimonio.'}`)}
+  const pu=sum('f','Pu'),pt=sum('f','P');if(pt>0)L.push(`El ${pf(pu/pt)} de la deuda del grupo está en dólares y el ${pf(sum('f','Au')/sum('f','A'))} del activo también. ${pf(sum('f','tierra')/sum('f','A'))} del activo es tierra y mejoras.`);
+  $('#cmtPat').innerHTML=`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  /* tabla */
+  let t=`<table><thead><tr><th>${mL[0].toUpperCase()+mL.slice(1)}</th>${emps.map(e=>`<th>${e}</th>`).join('')}<th>${pLab()}</th></tr></thead><tbody>`;
+  for(const it of PIX){if(it.g){t+=`<tr class="grp"><td colspan="${emps.length+2}">${it.g}</td></tr>`;continue}
+    const vs=emps.map(e=>pVal(it.k,e,c,m));if(vs.every(v=>v==null))continue;const g=pGrp(it.k,c,m,emps);
+    const cl=v=>v==null?'z':m!=='d'&&it.warn&&it.warn(v)?'neg':m==='d'&&it.hi!=null&&v!==0?((v>0)===!!it.hi?'pos':'neg'):'';
+    t+=`<tr><td>${it.l}</td>${vs.map(v=>`<td class="${cl(v)}">${m==='d'&&v!=null&&v>0?'+':''}${pfmt(it,v)}</td>`).join('')}<td class="${cl(g)}"><b>${m==='d'&&g!=null&&g>0?'+':''}${pfmt(it,g)}</b></td></tr>`}
+  $('#tbPat').innerHTML=t+'</tbody></table>';
+  $('#notePat').textContent=m==='d'?(state.prom==='pond'?'Grupo consolidado = índice sobre la suma de los balances. ':'Mediana grupo = valor de la empresa del medio. ')+'Variación = cierre − inicio (en puntos o veces). Verde cuando la variación mejora el índice, rojo cuando lo empeora. Los índices de rentabilidad son de la campaña y no tienen variación.':(state.prom==='pond'?'Grupo consolidado: el índice calculado sobre la suma de los balances de todas las empresas. ':'Mediana grupo: el valor de la empresa del medio, para que una empresa con un índice extremo no distorsione el promedio. ')+'En rojo, valores de alerta: liquidez o prueba ácida menor a 1, capital de trabajo negativo, pasivo mayor al 50% del activo o al patrimonio, cobertura de intereses menor a 1,5 o patrimonio en baja. Prueba ácida: activo corriente marcado «Disponible» en la hoja. Los índices de rentabilidad salen de la hoja (informe Resultados).';
+  /* comparar un índice */
+  if(!$('#fPatI').options.length)$('#fPatI').innerHTML=PIX.map((it,i)=>it.g?`${i?'</optgroup>':''}<optgroup label="${it.g}">`:`<option value="${it.k}">${it.l}</option>`).join('')+'</optgroup>';$('#fPatI').value=state.patI;
+  if(!state.patE||!emps.includes(state.patE))state.patE=emps[0];$('#fPatE').innerHTML=emps.map(e=>`<option>${e}</option>`).join('');$('#fPatE').value=state.patE;
+  const it=PI[state.patI],fm=v=>pfmt(it,v);
+  $('#tPatR').textContent=`Comparar un índice · ${it.l}`;$('#tPatBar').textContent=`Ranking ${c} · ${it.fl?'campaña':'al cierre'}`;
+  const arr=emps.map(e=>({label:e,v:pVal(it.k,e,c,'f')})).filter(o=>o.v!=null&&isFinite(o.v)).sort((a,b)=>b.v-a.v);
+  const gG=pGrp(it.k,c,'f',emps);
+  barH($('#chPatBar'),arr.map((o,i,a)=>{const good=it.hi==null?null:it.hi?i<a.length/4:i>=a.length*3/4,bad=it.hi==null?null:it.hi?i>=a.length*3/4:i<a.length/4;
+    return {...o,c:good?css('--q1'):bad?css('--q4'):css('--mid'),tip:`<b>${o.label} · ${c}</b><div class="r"><span>${it.l}</span><span>${fm(o.v)}</span></div><div class="r"><span>${pLab()}</span><span>${fm(gG)}</span></div>`}}),{ref:gG,refLabel:pLab(),yfmt:fm});
+  const S=[{n:pLab(),c:css('--mid'),w:3,labels:1,below:1,lc:css('--text2'),v:pc.map(cc=>pGrp(it.k,cc,'f'))},{n:state.patE,c:css('--s1'),w:3,v:pc.map(cc=>pVal(it.k,state.patE,cc,'f'))}];
+  legend('#legPatEvo',S);lineChart($('#chPatEvo'),pc,S,{h:280,yfmt:fm});
+  /* composición */
+  const GA=[{n:'Activo cte. disponible',c:'#1f6fc9'},{n:'Activo cte. no disponible',c:'#8fbdf0'},{n:'Tierra y mejoras',c:'#6b4f2a'},{n:'Otro activo no cte.',c:'#c8a97e'}];
+  const GP=[{n:'Pasivo corriente',c:'#d9561a'},{n:'Pasivo no corriente',c:'#f5a97c'},{n:'Patrimonio neto',c:'#2e7d32'}];
+  const rowsA=[],rowsP=[];for(const e of emps){const s=patSums(e,c,'f');rowsA.push({label:e,parts:[s.ACd/s.A,(s.AC-s.ACd)/s.A,s.tierra/s.A,(s.ANC-s.tierra)/s.A]});rowsP.push({label:e,parts:[s.PC/s.A,s.PNC/s.A,Math.max(0,s.PN)/s.A]})}
+  legend('#legPatA',GA);legend('#legPatP',GP);stackH($('#chPatA'),rowsA,GA,{yfmt:v=>pct(v)});stackH($('#chPatP'),rowsP,GP,{yfmt:v=>pct(v)});
+  /* fondos */
+  const F=[['Origen en $','origen fondos $'],['Origen en U$S','origen fondos u$s'],['Origen: resultado','origen fondos resultado'],['Aplicación en $','aplicación fondos $'],['Aplicación en U$S','aplicación fondos u$s'],['Aplicación: quebranto','aplicación fondos quebranto']];
+  const CR=[['BAII','baii'],['Intereses','intereses'],['Impuestos','impuestos'],['Retiros / dividendos','dividendos'],['Beneficio neto','b. neto']];
+  const fv2=(e,d)=>patFlow(e,c,d);
+  let tf=`<table><thead><tr><th>Empresa</th>${F.map(f=>`<th>${f[0]}</th>`).join('')}<th>% origen resultado</th>${CR.map(f=>`<th>${f[0]}</th>`).join('')}<th>Cobertura intereses</th></tr></thead><tbody>`;
+  const tot2={};const rowF=(lab,get,bold)=>{const o=F.map(f=>get(f[1])),org=o.slice(0,3).reduce((a,b)=>a+(b||0),0),cr=CR.map(f=>get(f[1])),cob=cr[0]!=null&&cr[1]?cr[0]/Math.abs(cr[1]):null;
+    return `<tr class="${bold?'tot':''}"><td>${lab}</td>${o.map(v=>`<td class="${v==null?'z':''}">${v==null?'–':shortM(v)}</td>`).join('')}<td>${org?pct((o[2]||0)/org):'–'}</td>${cr.map(v=>`<td class="${v==null?'z':v<0?'neg':''}">${v==null?'–':shortM(v)}</td>`).join('')}<td class="${cob!=null&&cob<1.5?'neg':''}">${cob==null?'–':nf(cob,1)}</td></tr>`};
+  for(const e of emps){tf+=rowF(e,d=>fv2(e,d));for(const [,d] of [...F,...CR]){const v=fv2(e,d);if(v!=null)tot2[d]=(tot2[d]||0)+v}}
+  tf+=rowF('Total grupo',d=>tot2[d]??null,1);
+  $('#tbPatF').innerHTML=tf+'</tbody></table>';
 }
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
