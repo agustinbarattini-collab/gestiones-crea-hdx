@@ -499,12 +499,18 @@ function stackH(el,rows,groups,{yfmt=nf}={}){
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.b').forEach(g=>{const r=rows[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${r.label}</b>`+groups.map((gr,j)=>`<div class="r"><span><span class="sw" style="background:${gr.c}"></span> ${gr.n}</span><span>${yfmt(r.parts[j])}</span></div>`).join('')+`<div class="r"><span><b>Total</b></span><span><b>${yfmt(r.parts.reduce((a,b)=>a+(b||0),0))}</b></span></div>`);g.onmouseleave=hideTip});
 }
+/* Paleta fija de cultivos */
+const CULT_COL={'soja 1°':'#1b6e2a','soja 2°':'#9ed98f','maíz tardio':'#7b1e2e','maíz tardío':'#7b1e2e','maíz temprano':'#d62839','girasol':'#5ab4e5','trigo':'#f2c500','cebada':'#f9b47c',
+  'maíz de segunda':'#ef8a8a','maíz pisingallo':'#a0522d','maíz silo':'#c98b5b','maní':'#8d6e63','maní alq':'#8d6e63','sorgo':'#6d4c41','arveja':'#7e57c2','colza':'#b39ddb','girasol alto oleico':'#2f7fb8','trigo candeal':'#c9a100','avena':'#d4c08a','centeno':'#bfa76f','garbanzo':'#e0a96d','alpiste':'#c5b358'};
+const EXTRA=['#6a4ce2','#ee7fac','#00897b','#5c6bc0','#ad1457','#827717'];
+function cultCol(c,i=0){if(c==='Otros')return css('--mid');const k=c.toLowerCase();return CULT_COL[k]||CULT_COL[k.replace(/ no gmo$/,'')]||EXTRA[i%EXTRA.length]}
+function txtOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>160?'#191919':'#fff'}
 function rCompos(inZ){
   const xs=MB.filter(m=>m.act==='Agricola'&&m.supF>0&&inZ(m));
   const fam=c=>c.replace(/ No GMO$/i,'');
   const totC={};for(const m of xs)totC[fam(m.cult)]=(totC[fam(m.cult)]||0)+m.supF;
   const top=Object.keys(totC).sort((a,b)=>totC[b]-totC[a]).slice(0,7);const cat=c=>top.includes(fam(c))?fam(c):'Otros';
-  const cats=[...top,'Otros'];const P=PAL();const col=c=>c==='Otros'?css('--mid'):P[top.indexOf(c)];
+  const cats=[...top,'Otros'];const col=c=>cultCol(c,top.indexOf(c));
   const cs=CAMPS.filter(c=>xs.some(m=>m.camp===c));
   const sh=cs.map(c=>{const o={};let t=0;for(const m of xs.filter(m=>m.camp===c)){o[cat(m.cult)]=(o[cat(m.cult)]||0)+m.supF;t+=m.supF}return {c,t,p:cats.map(k=>(o[k]||0)/t)}});
   legend('#legComp',cats.map(k=>({n:k,c:col(k)})));
@@ -513,7 +519,7 @@ function rCompos(inZ){
   let s=`<svg viewBox="0 0 ${W} ${h}">`;for(const t of [0,.25,.5,.75,1])s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih*(1-t)}" y2="${m.t+ih*(1-t)}" stroke="${css('--grid')}"/><text x="${m.l-6}" y="${m.t+ih*(1-t)+4}" text-anchor="end">${t*100}%</text>`;
   sh.forEach((d,i)=>{const x=m.l+i*bw+bw*.15,w=bw*.7;let y=m.t+ih;const big=d.p.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).slice(0,6).map(a=>a[1]);
     s+=`<g class="b" data-i="${i}"><rect x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`;
-    d.p.forEach((v,j)=>{if(!v)return;const hh=v*ih;y-=hh;s+=`<rect x="${x}" y="${y+1}" width="${w}" height="${Math.max(0,hh-2)}" fill="${col(cats[j])}"/>`;if(big.includes(j)&&hh>=13&&w>=26)s+=`<text x="${x+w/2}" y="${y+hh/2+4}" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:600">${fmt0.format(v*100)}%</text>`});
+    d.p.forEach((v,j)=>{if(!v)return;const hh=v*ih;y-=hh;s+=`<rect x="${x}" y="${y+1}" width="${w}" height="${Math.max(0,hh-2)}" fill="${col(cats[j])}"/>`;if(big.includes(j)&&hh>=13&&w>=26)s+=`<text x="${x+w/2}" y="${y+hh/2+4}" text-anchor="middle" style="fill:${txtOn(col(cats[j]).startsWith('#')?col(cats[j]):'#999999')};font-size:10px;font-weight:600">${fmt0.format(v*100)}%</text>`});
     s+=`<text x="${x+w/2}" y="${h-8}" text-anchor="middle">${d.c.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</text></g>`});
   el.innerHTML=s+'</svg>';
   el.querySelectorAll('g.b').forEach(g=>{const d=sh[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${d.c}</b>`+cats.map((k,j)=>d.p[j]?`<div class="r"><span><span class="sw" style="background:${col(k)}"></span> ${k}</span><span>${fmt1.format(d.p[j]*100)}% · ${nf(d.p[j]*d.t)} ha</span></div>`:'').join(''));g.onmouseleave=hideTip});
@@ -524,7 +530,7 @@ function rCompos(inZ){
   const pe=$('#chPie'),PW=260,R0=110,R1=62,cx=PW/2,cy=PW/2;let a0=-Math.PI/2,ps=`<svg viewBox="0 0 ${PW} ${PW}" style="max-width:260px;margin:0 auto">`;
   pv.forEach((v,j)=>{if(!v)return;const a1=a0+v*2*Math.PI,lg=v>.5?1:0,pt=(r,a)=>`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`;
     ps+=`<path class="sl" data-j="${j}" d="M${pt(R0,a0)} A${R0},${R0} 0 ${lg} 1 ${pt(R0,a1)} L${pt(R1,a1)} A${R1},${R1} 0 ${lg} 0 ${pt(R1,a0)}Z" fill="${col(cats[j])}" stroke="${css('--surface')}" stroke-width="2"/>`;
-    if(v>=.05){const am=(a0+a1)/2,r=(R0+R1)/2;ps+=`<text x="${cx+r*Math.cos(am)}" y="${cy+r*Math.sin(am)+4}" text-anchor="middle" style="fill:#fff;font-size:11px;font-weight:600;pointer-events:none">${fmt0.format(v*100)}%</text>`}a0=a1});
+    if(v>=.05){const am=(a0+a1)/2,r=(R0+R1)/2;ps+=`<text x="${cx+r*Math.cos(am)}" y="${cy+r*Math.sin(am)+4}" text-anchor="middle" style="fill:${txtOn(col(cats[j]).startsWith('#')?col(cats[j]):'#999999')};font-size:11px;font-weight:600;pointer-events:none">${fmt0.format(v*100)}%</text>`}a0=a1});
   pe.innerHTML=ps+`<text x="${cx}" y="${cy+4}" text-anchor="middle" style="font-size:12px;fill:${css('--text2')}">${state.pie==='prom'?'Promedio':state.pie}</text></svg>`;
   pe.querySelectorAll('.sl').forEach(g=>{const j=+g.dataset.j;g.onmousemove=ev=>showTip(ev,`<b>${cats[j]}</b><div class="r"><span>Proporción</span><span>${fmt1.format(pv[j]*100)}%</span></div>`);g.onmouseleave=hideTip});
   $('#legPie').innerHTML=cats.map((k,j)=>pv[j]?`<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span><span class="sw" style="background:${col(k)}"></span> ${k}</span><span style="font-variant-numeric:tabular-nums">${fmt1.format(pv[j]*100)}%</span></div>`:'').join('');
