@@ -7,7 +7,8 @@ Página web (GitHub Pages) que lee en vivo la planilla consolidada **Gestiones**
 3. **Evolución por empresa**: mapa de calor empresa × campaña coloreado por cuartil, con consistencia (veces en el 25% superior / inferior) y comparación de hasta 4 empresas.
 4. **Mejores vs resto**: qué diferencia a las empresas con mejores resultados: escala, % agrícola, tenencia de la tierra, intensificación, mezcla de cultivos, cascada de resultados, gastos directos por rubro, alquiler y rindes.
 5. **Cultivos**: por cultivo y campaña, rinde, precio, ingreso, gastos directos, alquiler y margen bruto por empresa.
-6. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
+6. **Análisis patrimonial**: liquidez, prueba ácida, estructura, endeudamiento, exposición en dólares, rentabilidad, composición del balance y origen y aplicación de fondos (hoja Patrimonial).
+7. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
 
 Filtros generales: indicador, U$/ha o U$ total, promedio simple (cada empresa pesa igual) o ponderado por hectáreas.
 
