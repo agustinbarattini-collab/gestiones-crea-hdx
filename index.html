@@ -203,8 +203,8 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Comparar contra el grupo<span class="seg" id="fBaseG"><button data-v="total" aria-pressed="true">Grupo total</button><button data-v="zona">Su zona</button></span></label></div>
       <div class="card tablewrap" id="tbIdx"></div>
       <h3 style="margin-top:8px">Índice de rinde por empresa y cultivo</h3>
-      <p class="lead">Todos los cultivos de la campaña juntos. Elegí si el índice es contra el promedio propio de cada empresa o contra el grupo (total o su zona, según el botón de arriba).</p>
-      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Índice vs<span class="seg" id="fMtz"><button data-v="propio" aria-pressed="true">Su promedio</button><button data-v="grupo">El grupo</button></span></label></div>
+      <p class="lead">Todos los cultivos de la campaña juntos. Elegí si el índice es contra el promedio propio de cada empresa o contra el grupo; con «El grupo» elegís a la derecha si es todo el grupo, cada empresa contra su zona o solo una zona.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Índice vs<span class="seg" id="fMtz"><button data-v="propio" aria-pressed="true">Su promedio</button><button data-v="grupo">El grupo</button></span></label><label id="lMtzZ" class="hidden">Grupo de comparación<select id="fMtzZ"></select></label></div>
       <div class="card tablewrap" id="tbMtz"></div>
     </section>
   </div>
@@ -298,7 +298,7 @@ const KPI_SEL=['rg','rf','ebit','mn','mb','roa','roe','in','cd','adm','ger','arr
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',cmp:[]};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',cmp:[]};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -407,7 +407,8 @@ function initFilters(){
   if(!state.cmp.length)state.cmp=[];
 }
 function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}}
-seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');seg('#fProm','prom');
+seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
+$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -646,7 +647,7 @@ function rCultivos(){
   <tr class="tot"><td>${state.prom==='pond'?'Promedio ponderado por ha':'Promedio empresas'}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td><td>${nf(avg(r=>r.precio))}</td><td>${nf(avg(r=>r.in))}</td><td>${nf(avg(r=>r.gd))}</td><td>${nf(avg(r=>r.alq))}</td><td>${nf(avg(r=>r.mb))}</td></tr></tbody></table><p class="note">Precio neto producción: incluye lo vendido más el saldo sin vender (promedio ponderado por toneladas). Margen bruto con precio real (columna «MB Total. P Real»). Ordenado de mayor a menor margen.</p>`;
 }
 
-function indices(c,cu,inZ){
+function indices(c,cu,inZ,baseG=state.baseG){
   const base=MB.filter(m=>m.cult===cu&&m.act==='Agricola'&&m.sup);
   const agg=(xs)=>{const o={};for(const m of xs){const k=m.emp;const a=o[k]=o[k]||{s:0,t:0,z:{}};a.s+=m.sup;a.t+=m.tn||0;a.z[m.zona]=(a.z[m.zona]||0)+m.sup}return o};
   const grpAvg=(xs)=>{const o=Object.values(agg(xs)).filter(a=>a.s&&a.t);if(!o.length)return null;return state.prom==='pond'?o.reduce((x,a)=>x+a.t,0)/o.reduce((x,a)=>x+a.s,0):mean(o.map(a=>a.t/a.s))};
@@ -655,7 +656,7 @@ function indices(c,cu,inZ){
     const r=a.t/a.s,zona=Object.entries(a.z).sort((x,y)=>y[1]-x[1])[0][0];
     const hist=CAMPS.map(cc=>{const h=agg(base.filter(m=>m.camp===cc&&m.emp===e&&inZ(m)))[e];return h&&h.s&&h.t?h.t/h.s:null}).filter(v=>v!=null);
     const hp=mean(hist);
-    const g=grpAvg(base.filter(m=>m.camp===c&&(state.baseG==='zona'?m.zona===zona:true)&&(state.baseG==='zona'||inZ(m))));
+    const g=grpAvg(base.filter(m=>m.camp===c&&(baseG==='zona'?m.zona===zona:true)&&(baseG==='zona'||inZ(m))));
     return {e,zona,r,hp,nh:hist.length,ip:hp?r/hp:null,g,ig:g?r/g:null}}).sort((x,y)=>(y.ig||0)-(x.ig||0));
   return rows;
 }
@@ -666,15 +667,20 @@ function rIndices(c,cu,inZ){
   <p class="note">Índice = rinde de la campaña / promedio × 100. En verde 105 o más, en rojo 95 o menos. «Promedio propio» = promedio de todas las campañas de la empresa en ese cultivo, incluida la elegida (respetando el filtro de zona). «Su zona» compara contra las empresas que produjeron ese cultivo en la misma zona esa campaña; si la empresa está en más de una zona, se toma la de mayor superficie. El promedio del grupo es ${state.prom==='pond'?'ponderado por ha':'simple (cada empresa pesa igual)'}.</p>`;
 }
 
-function rMatriz(c,inZ){
+function rMatriz(c,inZ0){
+  const zonas=[...new Set(MB.filter(m=>m.camp===c).map(m=>m.zona))].sort();if(!['total','propia',...zonas].includes(state.mtzZ))state.mtzZ='total';
+  $('#fMtzZ').innerHTML=`<option value="total">Todo el grupo</option><option value="propia">Cada empresa vs su zona</option>${zonas.map(z=>`<option value="${z}">Solo zona ${z}</option>`).join('')}`;$('#fMtzZ').value=state.mtzZ;
+  $('#lMtzZ').classList.toggle('hidden',state.mtz!=='grupo');
+  const zsel=state.mtz==='grupo'&&!['total','propia'].includes(state.mtzZ)?state.mtzZ:null;
+  const inZ=zsel?(m=>m.zona===zsel):inZ0;const bg=state.mtzZ==='propia'?'zona':'total';
   const cults=[...new Set(MB.filter(m=>m.camp===c&&m.act==='Agricola'&&inZ(m)&&m.tn).map(m=>m.cult))];
   const sz=cu=>MB.filter(m=>m.camp===c&&m.cult===cu&&inZ(m)).reduce((a,m)=>a+m.sup,0);cults.sort((a,b)=>sz(b)-sz(a));
-  const M={};for(const cu of cults)for(const o of indices(c,cu,inZ)){(M[o.e]=M[o.e]||{})[cu]=o}
+  const M={};for(const cu of cults)for(const o of indices(c,cu,inZ,bg)){(M[o.e]=M[o.e]||{})[cu]=o}
   const f=o=>o?(state.mtz==='propio'?o.ip:o.ig):null;
   const emps=Object.keys(M).map(e=>({e,avg:mean(cults.map(cu=>f(M[e][cu])))})).sort((a,b)=>(b.avg||0)-(a.avg||0));
   const cls=v=>v==null?'z':v>=1.1?'q1':v>=1?'q2':v>=0.9?'q3':'q4';
   const cell=(o)=>{const v=f(o);if(v==null)return '<td class="hm z">·</td>';return `<td class="hm ${cls(v)}" title="Rinde ${nf(o.r,2)} tn/ha · promedio propio ${nf(o.hp,2)} · grupo ${nf(o.g,2)}">${fmt0.format(v*100)}</td>`};
-  const lbl=state.mtz==='propio'?'su propio promedio':state.baseG==='zona'?'su zona':'el grupo';
+  const lbl=state.mtz==='propio'?'su propio promedio':state.mtzZ==='propia'?'su zona':zsel?'las empresas de la zona '+zsel:'todo el grupo';
   $('#tbMtz').innerHTML=`<table><thead><tr><th>Empresa</th>${cults.map(cu=>`<th style="text-align:center">${cu}</th>`).join('')}<th>Promedio</th></tr></thead><tbody>${emps.map(x=>`<tr><td><b>${x.e}</b></td>${cults.map(cu=>cell(M[x.e][cu])).join('')}<td><b>${x.avg==null?'–':fmt0.format(x.avg*100)}</b></td></tr>`).join('')}</tbody></table>
   <p class="note">Índice de rinde ${c} vs ${lbl} (100 = igual). Colores: <span class="sw" style="background:var(--q1)"></span> 110 o más · <span class="sw" style="background:var(--q2)"></span> 100 a 110 · <span class="sw" style="background:var(--q3)"></span> 90 a 100 · <span class="sw" style="background:var(--q4)"></span> menos de 90. Cultivos ordenados por superficie. Pasá el mouse por una celda para ver el rinde.</p>`;
 }
