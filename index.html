@@ -199,7 +199,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       </div>
       <div class="card tablewrap" id="tbCult"></div>
       <h3 style="margin-top:8px">Índices de rinde</h3>
-      <p class="lead">Rinde de la campaña contra el promedio histórico de la misma empresa en ese cultivo (sus otras campañas), y contra el promedio del grupo en la campaña. 100 = igual al promedio.</p>
+      <p class="lead">Rinde de la campaña contra el promedio histórico de la misma empresa en ese cultivo (todas sus campañas), y contra el promedio del grupo en la campaña. 100 = igual al promedio.</p>
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Comparar contra el grupo<span class="seg" id="fBaseG"><button data-v="total" aria-pressed="true">Grupo total</button><button data-v="zona">Su zona</button></span></label></div>
       <div class="card tablewrap" id="tbIdx"></div>
     </section>
@@ -649,13 +649,13 @@ function rIndices(c,cu,inZ){
   const cur=agg(base.filter(m=>m.camp===c&&inZ(m)));
   const rows=Object.entries(cur).filter(([e,a])=>a.s&&a.t).map(([e,a])=>{
     const r=a.t/a.s,zona=Object.entries(a.z).sort((x,y)=>y[1]-x[1])[0][0];
-    const hist=CAMPS.filter(cc=>cc!==c).map(cc=>{const h=agg(base.filter(m=>m.camp===cc&&m.emp===e&&inZ(m)))[e];return h&&h.s&&h.t?h.t/h.s:null}).filter(v=>v!=null);
+    const hist=CAMPS.map(cc=>{const h=agg(base.filter(m=>m.camp===cc&&m.emp===e&&inZ(m)))[e];return h&&h.s&&h.t?h.t/h.s:null}).filter(v=>v!=null);
     const hp=mean(hist);
     const g=grpAvg(base.filter(m=>m.camp===c&&(state.baseG==='zona'?m.zona===zona:true)&&(state.baseG==='zona'||inZ(m))));
     return {e,zona,r,hp,nh:hist.length,ip:hp?r/hp:null,g,ig:g?r/g:null}}).sort((x,y)=>(y.ig||0)-(x.ig||0));
   const ix=v=>v==null?'<td class="z">–</td>':`<td class="${v>=1.05?'pos':v<=0.95?'neg':''}"><b>${fmt0.format(v*100)}</b></td>`;
   $('#tbIdx').innerHTML=`<table><thead><tr><th>Empresa</th><th>Zona</th><th>Rinde ${c} (tn/ha)</th><th>Promedio propio (tn/ha)</th><th>Campañas</th><th>Índice vs su promedio</th><th>Promedio ${state.baseG==='zona'?'de su zona':'del grupo'} (tn/ha)</th><th>Índice vs ${state.baseG==='zona'?'su zona':'el grupo'}</th></tr></thead><tbody>${rows.map(o=>`<tr><td><b>${o.e}</b></td><td>${o.zona}</td><td>${nf(o.r,2)}</td><td>${nf(o.hp,2)}</td><td>${o.nh}</td>${ix(o.ip)}<td>${nf(o.g,2)}</td>${ix(o.ig)}</tr>`).join('')}</tbody></table>
-  <p class="note">Índice = rinde de la campaña / promedio × 100. En verde 105 o más, en rojo 95 o menos. «Promedio propio» = promedio de las demás campañas de la empresa en ese cultivo (respetando el filtro de zona). «Su zona» compara contra las empresas que produjeron ese cultivo en la misma zona esa campaña; si la empresa está en más de una zona, se toma la de mayor superficie. El promedio del grupo es ${state.prom==='pond'?'ponderado por ha':'simple (cada empresa pesa igual)'}.</p>`;
+  <p class="note">Índice = rinde de la campaña / promedio × 100. En verde 105 o más, en rojo 95 o menos. «Promedio propio» = promedio de todas las campañas de la empresa en ese cultivo, incluida la elegida (respetando el filtro de zona). «Su zona» compara contra las empresas que produjeron ese cultivo en la misma zona esa campaña; si la empresa está en más de una zona, se toma la de mayor superficie. El promedio del grupo es ${state.prom==='pond'?'ponderado por ha':'simple (cada empresa pesa igual)'}.</p>`;
 }
 
 function rEmpresa(){
