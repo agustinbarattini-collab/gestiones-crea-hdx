@@ -48,6 +48,8 @@ h3{font-size:14px;margin:0 0 10px;font-weight:600}
 .kpi .l{font-size:12px;color:var(--text2)}
 .kpi .v{font-size:24px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
 .kpi .d{font-size:12px;color:var(--text3);margin-top:2px;font-variant-numeric:tabular-nums}
+.actbar{display:flex;gap:2px;height:28px;margin:10px 0 8px}.actbar div{border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:650;color:#fff;white-space:nowrap;overflow:hidden;min-width:0}
+.actleg{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--text2)}.actleg b{color:var(--text)}.actleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:900px){.grid2{grid-template-columns:1fr}}
@@ -123,6 +125,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <h2>Resultados del grupo en la campaña</h2>
       <p class="lead">Promedio del grupo (cada empresa pesa igual o ponderado por hectáreas, según el filtro). Comparado con la campaña anterior.</p>
       <div class="kpis" id="kpis"></div>
+      <div class="kpi" id="mbAct" style="margin-bottom:16px"></div>
     </section>
     <section>
       <h2 id="tEvo">Evolución del grupo</h2>
@@ -368,6 +371,9 @@ async function load(){
 function normCult(s){s=norm(s);if(!s)return '(Sin cultivo)';let c=cap(s);c=c.replace(/^Maiz/,'Maíz').replace(/^Mani/,'Maní').replace(/ 1° no gmo/i,' 1° No GMO').replace(/ 2° no gmo/i,' 2° No GMO');return c}
 
 /* ---------- acceso a valores ---------- */
+function mbAct(camp){const ids=new Set(tot().filter(r=>r.camp===camp).map(r=>r.emp));let a=0,g=0;const eg=new Set();
+  for(const r of R){if(r.camp!==camp||!ids.has(r.emp)||r.mb==null)continue;if(r.act==='Agricola')a+=r.mb;else if(r.act==='Ganaderia'){g+=r.mb;if(r.mb)eg.add(r.emp)}}
+  const t=a+g;return t?{a,g,t,pa:a/t,pg:g/t,ng:eg.size}:null}
 const tot=()=>R.filter(r=>r.act==='Total'&&r.tiene&&r.sup);
 const rowOf=(emp,camp)=>R.find(r=>r.emp===emp&&r.camp===camp&&r.act==='Total'&&r.tiene&&r.sup);
 function val(r,k,uni=state.uni){if(!r)return null;if(k==='sup')return r.sup;const v=r[k];if(v==null)return null;if(IT[k]&&IT[k].pct)return v;if(uni==='pct')return r.in>0?v/r.in:null;return uni==='ha'?(r.sup?v/r.sup:null):v}
@@ -651,6 +657,11 @@ function rPanorama(){
   for(const k of ['mb','mn','rg','rf']){const v=grupo(rows,k),pv=prow.length?grupo(prow,k):null;
     h+=`<div class="kpi"><div class="l">${IT[k].l} (${uniLabel()}) · ${promLabel().toLowerCase()}</div><div class="v ${v<0?'neg':''}">${fv(v,k)}</div><div class="d">${delta(v,pv,x=>fv(x,k))}</div></div>`}
   $('#kpis').innerHTML=h;
+  {const m=mbAct(c),pm=p?mbAct(p):null,AG='#2e7d32',GA='#a0522d';
+   const dp=(x,px)=>px==null?'':` <span style="color:var(--text3)">(${x-px>=0?'+':'−'}${nf(Math.abs(x-px)*100,1)} p.p. vs ${p})</span>`;
+   $('#mbAct').innerHTML=m?`<div class="l">Margen bruto total del grupo por actividad · ${c}</div>
+   <div class="actbar">${m.pa>0?`<div style="flex:${Math.max(m.pa,0)};background:${AG}">${m.pa>=.08?pf(m.pa):''}</div>`:''}${m.pg>0?`<div style="flex:${Math.max(m.pg,0)};background:${GA}">${m.pg>=.08?pf(m.pg):''}</div>`:''}</div>
+   <div class="actleg"><span><i style="background:${AG}"></i>Agricultura <b>${pf(m.pa)}</b> · U$ ${nf(m.a)}${dp(m.pa,pm&&pm.pa)}</span><span><i style="background:${GA}"></i>Ganadería <b>${pf(m.pg)}</b> · U$ ${nf(m.g)}${dp(m.pg,pm&&pm.pg)}</span><span>Total U$ ${nf(m.t)} · ${m.ng} empresa${m.ng===1?'':'s'} con ganadería</span></div>`:'<div class="l">Sin datos de margen bruto por actividad</div>'}
   const k=state.ind,b=bandas(k);
   $('#tEvo').textContent=`Evolución del grupo · ${IT[k].l} (${uniLabel()})`;
   const S=[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
@@ -661,7 +672,8 @@ function rPanorama(){
   t+=`<tr><td>Empresas</td>${cs.map(c=>`<td${th(c)}>${RW[c].length}</td>`).join('')}</tr>`;
   t+=`<tr><td>Superficie (ha)</td>${cs.map(c=>`<td${th(c)}>${nf(RW[c].reduce((a,r)=>a+r.sup,0))}</td>`).join('')}</tr>`;
   for(const it of ITEMS){const vs=cs.map(c=>{const rr=RW[c].filter(r=>r[it.k]!=null);return rr.length?grupo(rr,it.k):null});if(vs.every(v=>v==null))continue;
-    t+=`<tr class="${it.sub?'grp':''}"><td>${it.l}</td>${vs.map((v,n)=>`<td class="${v==null?'z':v<0?'neg':''}"${th(cs[n])}>${fv(v,it.k)}</td>`).join('')}</tr>`}
+    t+=`<tr class="${it.sub?'grp':''}"><td>${it.l}</td>${vs.map((v,n)=>`<td class="${v==null?'z':v<0?'neg':''}"${th(cs[n])}>${fv(v,it.k)}</td>`).join('')}</tr>`
+    if(it.k==='mb')for(const [l,f] of [['· % del MB de agricultura','pa'],['· % del MB de ganadería','pg']])t+=`<tr><td style="color:var(--text2)">${l}</td>${cs.map(c=>{const m=mbAct(c);return `<td${th(c)} style="color:var(--text2)">${m?pf(m[f]):'–'}</td>`}).join('')}</tr>`}
   t+=`<tr><td>Mejor empresa (${IT[k].l})</td>${cs.map(c=>{const rk=rankCamp(c,k);return `<td${th(c)}>${rk[0]?rk[0].emp:'–'}</td>`}).join('')}</tr>`;
   $('#tbEvo').innerHTML=t+`</tbody></table><p class="note">Valores en ${uniLabel()} · ${promLabel().toLowerCase()}. Resaltada la campaña elegida. «Mejor empresa» por ${rLabel()}.</p>`;
 }
