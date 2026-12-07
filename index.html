@@ -192,12 +192,13 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <section>
       <h2 id="tCult">Cultivos</h2>
       <p class="lead">Resultados por cultivo y empresa en la campaña (hoja MB y MN). Los valores por hectárea se calculan sobre la superficie sembrada.</p>
-      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Zona<select id="fZona"></select></label><label>Cultivo<select id="fCult"></select></label></div>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Zona<select id="fZona"></select></label><label>Cultivo<select id="fCult"></select></label><label>Sección<span class="seg" id="fSub"><button data-v="general" aria-pressed="true">General</button><button data-v="prod">Producción</button><button data-v="cost">Costos</button></span></label></div>
+      <div data-sub="general"><div class="card tablewrap" id="tbCult"></div></div>
+      <div data-sub="prod" class="hidden">
       <div class="grid2">
         <div class="card"><h3>Rinde vs margen bruto por hectárea</h3><div class="chart" id="chScat"></div></div>
         <div class="card"><h3 id="tCultEvo">Rinde promedio del grupo por campaña</h3><div class="legend" id="legCult"></div><div class="chart" id="chCultEvo"></div></div>
       </div>
-      <div class="card tablewrap" id="tbCult"></div>
       <h3 style="margin-top:8px">Índices de rinde</h3>
       <p class="lead">Rinde de la campaña contra el promedio histórico de la misma empresa en ese cultivo (todas sus campañas), y contra el promedio del grupo en la campaña. 100 = igual al promedio.</p>
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Comparar contra el grupo<span class="seg" id="fBaseG"><button data-v="total" aria-pressed="true">Grupo total</button><button data-v="zona">Su zona</button></span></label></div>
@@ -206,6 +207,13 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <p class="lead">Todos los cultivos de la campaña juntos. Elegí si el índice es contra el promedio propio de cada empresa o contra el grupo; con «El grupo» elegís a la derecha si es todo el grupo, cada empresa contra su zona o solo una zona.</p>
       <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Índice vs<span class="seg" id="fMtz"><button data-v="propio" aria-pressed="true">Su promedio</button><button data-v="grupo">El grupo</button></span></label><label id="lMtzZ" class="hidden">Grupo de comparación<select id="fMtzZ"></select></label></div>
       <div class="card tablewrap" id="tbMtz"></div>
+      </div>
+      <div data-sub="cost" class="hidden">
+        <p class="lead">Costos del cultivo por empresa: gastos directos por rubro más el alquiler. Se pueden ver por hectárea, por tonelada producida, o en toneladas por hectárea al precio neto comparativo (cuántas toneladas hacen falta para pagar cada costo).</p>
+        <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Expresar en<span class="seg" id="fCostU"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tn">U$/tn producida</button><button data-v="eq">tn/ha a precio comparativo</button></span></label></div>
+        <div class="card"><h3 id="tCost">Costos por empresa</h3><div class="legend" id="legCost"></div><div class="chart" id="chCost"></div></div>
+        <div class="card tablewrap" id="tbCost"></div>
+      </div>
     </section>
   </div>
 
@@ -298,7 +306,7 @@ const KPI_SEL=['rg','rf','ebit','mn','mb','roa','roe','in','cd','adm','ger','arr
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',cmp:[]};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',sub:'general',costU:'ha',cmp:[]};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -324,14 +332,14 @@ async function load(){
     h=mb[0].map(key);const jx=n=>h.indexOf(n);
     const J={zona:jx('zona'),emp:jx('empresa'),camp:jx('campaña'),act:jx('actividad'),cult:jx('cultivo'),rot:jx('rotacion'),sup:jx('superficie'),supP:jx('superficie propia'),
       tn:jx('tn producidas'),rinde:jx('rinde (tn/ha)'),precio:jx('precio neto producción')>=0?jx('precio neto producción'):jx('precio neto'),inn:jx('ingreso neto'),gd:jx('total gd'),alq:jx('alquiler (total)'),
-      mbr:jx('mb total. p real'),mnha:jx('mn (u$/ha real)'),supF:jx('sup fisica'),supFP:jx('sup fisica propia'),ger:jx('gerenciamiento t')};
+      mbr:jx('mb total. p real'),pcomp:jx('precio neto comparativo'),mnha:jx('mn (u$/ha real)'),supF:jx('sup fisica'),supFP:jx('sup fisica propia'),ger:jx('gerenciamiento t')};
     const COST={lab:'labores contratistas (u$ t)',sem:'semillas',cur:'curas/inoc/adit (u$ t)',her:'herbicidas (u$ t)',ins:'insecticidas (u$ t)',fun:'fungicidas (u$ t)',fer:'fertilizantes (u$ t)',cos:'cosecha (u$ t)',var:'varios (u$ t)',seg:'seguros (u$ t)',rie:'riego (u$ t)'};
     const CI=Object.fromEntries(Object.entries(COST).map(([k,n])=>[k,jx(n)]));
     MB=[];
     for(const x of mb.slice(1)){
       const emp=norm(x[J.emp]).toUpperCase(),camp=norm(x[J.camp]);if(!emp||!camp)continue;
       const o={emp,camp,zona:norm(x[J.zona])||'(Sin zona)',act:cap(x[J.act]),cult:normCult(x[J.cult]),rot:norm(x[J.rot])};
-      for(const k of ['sup','supP','tn','rinde','precio','inn','gd','alq','mbr','mnha','supF','supFP','ger'])o[k]=J[k]>=0?num(x[J[k]]):null;
+      for(const k of ['sup','supP','tn','rinde','precio','pcomp','inn','gd','alq','mbr','mnha','supF','supFP','ger'])o[k]=J[k]>=0?num(x[J[k]]):null;
       for(const k in CI)o['c_'+k]=CI[k]>=0?num(x[CI[k]]):null;
       if(!o.sup)continue;
       MB.push(o);
@@ -407,7 +415,7 @@ function initFilters(){
   if(!state.cmp.length)state.cmp=[];
 }
 function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}}
-seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
+seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');seg('#fSub','sub');seg('#fCostU','costU');
 $('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
@@ -472,6 +480,37 @@ function scatter(el,pts,{xl,yl,h=300}={}){
   pts.forEach((p,i)=>{s+=`<g class="p" data-i="${i}"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="14" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="6" fill="${p.c}" stroke="${css('--surface')}" stroke-width="2"/><text x="${X(p.x)+9}" y="${Y(p.y)-8}" style="fill:${css('--text')}">${p.label}</text></g>`});
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.p').forEach(g=>{const p=pts[+g.dataset.i];g.onmousemove=ev=>showTip(ev,p.tip);g.onmouseleave=hideTip});
+}
+function stackH(el,rows,groups,{yfmt=nf}={}){
+  const W=Math.max(el.clientWidth||800,320),bh=22,gap=6,m={l:150,r:70,t:8,b:24},h=m.t+m.b+rows.length*(bh+gap);
+  if(!rows.length){el.innerHTML='<p class="note">Sin datos para este cultivo y campaña.</p>';return}
+  const mx=Math.max(...rows.map(r=>r.parts.reduce((a,b)=>a+Math.max(0,b||0),0)));const ticks=niceTicks(0,mx),hi=ticks[ticks.length-1],iw=W-m.l-m.r,X=v=>m.l+v/hi*iw;
+  let s=`<svg viewBox="0 0 ${W} ${h}">`;
+  for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${X(t)}" y="${h-6}" text-anchor="middle">${yfmt(t)}</text>`;
+  rows.forEach((r,i)=>{const y=m.t+i*(bh+gap);let x=0;s+=`<g class="b" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${bh+4}" fill="transparent"/><text x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:${css('--text')};font-weight:${r.bold?700:500}">${r.label}</text>`;
+    r.parts.forEach((v,j)=>{if(!(v>0))return;const x0=X(x),x1=X(x+v);s+=`<rect x="${x0}" y="${y}" width="${Math.max(0,x1-x0-2)}" height="${bh}" rx="2" fill="${groups[j].c}"/>`;x+=v});
+    s+=`<text x="${X(x)+6}" y="${y+bh/2+4}" style="fill:${css('--text')}">${yfmt(x)}</text></g>`});
+  s+='</svg>';el.innerHTML=s;
+  el.querySelectorAll('g.b').forEach(g=>{const r=rows[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${r.label}</b>`+groups.map((gr,j)=>`<div class="r"><span><span class="sw" style="background:${gr.c}"></span> ${gr.n}</span><span>${yfmt(r.parts[j])}</span></div>`).join('')+`<div class="r"><span><b>Total</b></span><span><b>${yfmt(r.parts.reduce((a,b)=>a+(b||0),0))}</b></span></div>`);g.onmouseleave=hideTip});
+}
+const CGR=[['Labores',['lab']],['Semilla y curasemilla',['sem','cur']],['Agroquímicos',['her','ins','fun']],['Fertilizantes',['fer']],['Cosecha',['cos']],['Otros (varios, seguros, riego)',['var','seg','rie']],['Alquiler',null]];
+function rCostos(c,cu,inZ){
+  const xs=MB.filter(m=>m.camp===c&&m.cult===cu&&m.act==='Agricola'&&inZ(m));
+  const by={};for(const m of xs){const o=by[m.emp]=by[m.emp]||{sup:0,tn:0,pc:0,alq:0,c:{}};o.sup+=m.sup;o.tn+=m.tn||0;o.pc+=(m.pcomp||0)*(m.tn||0);o.alq+=-(m.alq||0);for(const k of ['lab','sem','cur','her','ins','fun','fer','cos','var','seg','rie'])o.c[k]=(o.c[k]||0)-(m['c_'+k]||0)}
+  const U=state.costU;
+  const conv=(o,v)=>U==='ha'?v/o.sup:U==='tn'?(o.tn?v/o.tn:null):(o.pcv?v/o.sup/o.pcv:null);
+  const rows=Object.entries(by).filter(([e,o])=>o.sup).map(([e,o])=>{o.pcv=o.tn&&o.pc?o.pc/o.tn:null;const g=CGR.map(([n,ks])=>ks?ks.reduce((a,k)=>a+(o.c[k]||0),0):o.alq);const gd=g.slice(0,6).reduce((a,b)=>a+b,0);
+    return {e,o,sup:o.sup,rinde:o.tn/o.sup,pc:o.pcv,parts:g.map(v=>conv(o,v)),gd:conv(o,gd),tot:conv(o,gd+o.alq),pctP:o.pcv&&o.tn?(gd+o.alq)/o.tn/o.pcv:null,indif:o.pcv?(gd+o.alq)/o.sup/o.pcv:null,indifGD:o.pcv?gd/o.sup/o.pcv:null}}).sort((a,b)=>(a.tot??1e12)-(b.tot??1e12));
+  const f=U==='eq'?(v=>nf(v,2)):nf;const ul=U==='ha'?'U$/ha':U==='tn'?'U$/tn producida':'tn/ha a precio comparativo';
+  $('#tCost').textContent=`Costos de ${cu} ${c} por empresa (${ul})`;
+  const P=PAL();const groups=CGR.map((g,i)=>({n:g[0],c:i===6?css('--mid'):P[i]}));legend('#legCost',groups);
+  const avgRow=fn=>{const rr=rows.filter(r=>fn(r)!=null&&isFinite(fn(r)));if(!rr.length)return null;if(state.prom!=='pond')return mean(rr.map(fn));const w=r=>U==='tn'?r.o.tn:r.sup;const s=rr.reduce((a,r)=>a+w(r),0);return s?rr.reduce((a,r)=>a+fn(r)*w(r),0)/s:null};
+  const G={label:state.prom==='pond'?'Promedio ponderado':'Promedio empresas',bold:1,parts:CGR.map((_,j)=>avgRow(r=>r.parts[j]))};
+  stackH($('#chCost'),[...rows.filter(r=>r.tot!=null).map(r=>({label:r.e,parts:r.parts})),G],groups,{yfmt:f});
+  $('#tbCost').innerHTML=`<table><thead><tr><th>Empresa (${ul})</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th><th>Precio comparativo (U$/tn)</th>${CGR.slice(0,6).map(g=>`<th>${g[0].replace(' (varios, seguros, riego)','').replace(' y curasemilla','')}</th>`).join('')}<th>Gastos directos</th><th>Alquiler</th><th>Costo total</th><th>Costo / precio</th><th>Rinde de indiferencia (tn/ha)</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td><td>${r.pc?nf(r.pc):'–'}</td>${r.parts.slice(0,6).map(v=>`<td>${f(v)}</td>`).join('')}<td><b>${f(r.gd)}</b></td><td>${f(r.parts[6])}</td><td><b>${f(r.tot)}</b></td><td class="${r.pctP>1?'neg':''}">${r.pctP==null?'–':fmt0.format(r.pctP*100)+'%'}</td><td>${nf(r.indif,2)}</td></tr>`).join('')}
+  <tr class="tot"><td>${G.label}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avgRow(r=>r.rinde),2)}</td><td>${nf(avgRow(r=>r.pc))}</td>${G.parts.slice(0,6).map(v=>`<td>${f(v)}</td>`).join('')}<td>${f(avgRow(r=>r.gd))}</td><td>${f(G.parts[6])}</td><td>${f(avgRow(r=>r.tot))}</td><td>${(v=>v==null?'–':fmt0.format(v*100)+'%')(avgRow(r=>r.pctP))}</td><td>${nf(avgRow(r=>r.indif),2)}</td></tr></tbody></table>
+  <p class="note">Ordenado de menor a mayor costo total. U$/tn producida = costo / toneladas producidas. «tn/ha a precio comparativo» = costo por ha / precio neto comparativo: cuántas toneladas por hectárea hacen falta para pagar ese costo. «Costo / precio» = costo total por tonelada sobre el precio neto comparativo (más de 100% = el costo supera al precio). «Rinde de indiferencia» = costo total por ha / precio neto comparativo. Alquiler incluido en el costo total.</p>`;
 }
 const legend=(el,items)=>{$(el).innerHTML=items.map(i=>`<span><span class="sw" style="background:${i.c}"></span>${i.n}</span>`).join('')};
 
@@ -634,6 +673,8 @@ function rCultivos(){
   const c=state.camp,cu=state.cult;
   $('#tCult').textContent=`${cu} · ${c}${state.zona!=='Todas'?' · Zona '+state.zona:''}`;
   const inZ=m=>state.zona==='Todas'||m.zona===state.zona;
+  document.querySelectorAll('[data-sub]').forEach(d=>d.classList.toggle('hidden',d.dataset.sub!==state.sub));
+  if(state.sub==='cost'){rCostos(c,cu,inZ);return}
   const by={};for(const m of MB.filter(m=>m.camp===c&&m.cult===cu&&m.act==='Agricola'&&inZ(m))){const o=by[m.emp]=by[m.emp]||{sup:0,tn:0,inn:0,gd:0,alq:0,mb:0,pv:0};o.sup+=m.sup;o.tn+=m.tn||0;o.inn+=m.inn||0;o.gd+=m.gd||0;o.alq+=m.alq||0;o.mb+=m.mbr||0;o.pv+=(m.precio||0)*(m.tn||0)}
   const rows=Object.entries(by).map(([e,o])=>({e,sup:o.sup,rinde:o.tn/o.sup,precio:o.pv&&o.tn?o.pv/o.tn:null,in:o.inn/o.sup,gd:-o.gd/o.sup,alq:-o.alq/o.sup,mb:o.mb/o.sup})).sort((a,b)=>b.mb-a.mb);
   const P=PAL();
