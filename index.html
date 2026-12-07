@@ -183,7 +183,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
     <section>
       <h2 id="tComRk">Ranking comercial</h2>
-      <p class="lead">Resultado comercial total por hectárea agrícola = lo ganado o perdido contra el precio comparativo en la campaña + el resultado de la venta de las existencias de la campaña anterior.</p>
+      <p class="lead">Resultado comercial total por hectárea agrícola = lo ganado o perdido contra el precio comparativo en la campaña + el resultado de vender durante esa campaña el stock que había quedado de la campaña anterior (por ejemplo, en 2025-2026 se suma el stock 2024-2025).</p>
       <div class="card"><div class="legend" id="legComRk"></div><div class="chart" id="chComRk"></div></div>
       <div class="card tablewrap" id="tbComRk"></div>
     </section>
@@ -199,7 +199,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
     <section>
       <h2>Venta de existencias</h2>
-      <p class="lead">Grano que quedó sin vender al cierre de una campaña y se vendió en la siguiente (hoja «comercial existencias»). Resultado = lo que se cobró menos el valor con que se había cerrado ese stock. La columna es la campaña en que se vendió.</p>
+      <p class="lead">Grano que quedó sin vender al cierre de una campaña y se vendió durante la campaña siguiente (hoja «comercial existencias»). Cada columna es el stock de una campaña: por ejemplo, «Stock 24/25» es el grano de la cosecha 24/25 que quedó al cierre y se vendió a lo largo de 25/26. Resultado = lo que se cobró menos el valor con que se había cerrado ese stock. El stock de 25/26 todavía no se vendió, por eso no aparece.</p>
       <div class="card tablewrap" id="tbComExi"></div>
     </section>
   </div>
@@ -918,14 +918,14 @@ function rComercial(){
   const ex=rows.filter(r=>r.x&&r.x.res!=null),gEx=pond?ex.reduce((a,r)=>a+r.x.res,0)/Math.max(1,ex.reduce((a,r)=>a+(r.x.has||0),0)):mean(ex.map(r=>r.x.ha));
   const card=(l,v,d='',neg=false)=>`<div class="kpi"><div class="l">${l}</div><div class="v ${neg?'neg':''}">${v}</div><div class="d">${d}</div></div>`;
   const nUp=rows.filter(r=>r.a.idx>0).length;
-  $('#kpisCom').innerHTML=card(`Precio obtenido vs comparativo · ${promLabel('rf').toLowerCase()}`,sgn(gIdx),'',gIdx<0)+card('Resultado comercial de la campaña (U$/ha)',nf(gHa),'contra el precio comparativo',gHa<0)+card('Vendieron por encima del comparativo',`${nUp} de ${rows.length}`)+card('Producción vendida al cierre',pf(gV),'el resto quedó en stock al 30/6')+card(`Venta de existencias ${p||''} (U$/ha)`,ex.length?nf(gEx):'–',ex.length?`${ex.length} empresas, por ha de existencias`:'sin datos',gEx<0);
+  $('#kpisCom').innerHTML=card(`Precio obtenido vs comparativo · ${promLabel('rf').toLowerCase()}`,sgn(gIdx),'',gIdx<0)+card('Resultado comercial de la campaña (U$/ha)',nf(gHa),'contra el precio comparativo',gHa<0)+card('Vendieron por encima del comparativo',`${nUp} de ${rows.length}`)+card('Producción vendida al cierre',pf(gV),'el resto quedó en stock al 30/6')+card(`Venta del stock ${p||''} (vendido en ${c}) · U$/ha`,ex.length?nf(gEx):'–',ex.length?`${ex.length} empresas, por ha de existencias`:'sin datos',gEx<0);
   /* ranking */
   const rk=[...rows].sort((a,b)=>(b.totHa??-1e9)-(a.totHa??-1e9));
-  const G1='#1f6fc9',G2='#f2a600';legend('#legComRk',[{n:'Resultado de la campaña vs comparativo',c:G1},{n:`Venta de existencias ${p||''}`,c:G2}]);
-  barH($('#chComRk'),rk.map(r=>({label:r.emp,v:r.totHa,pair:[{n:'Campaña',v:r.a.ha,c:G1},{n:'Existencias',v:r.exHa??0,c:G2}],tip:`<b>${r.emp} · ${c}</b><div class="r"><span>Campaña vs comparativo</span><span>${nf(r.a.ha)} U$/ha</span></div><div class="r"><span>Existencias ${p}</span><span>${r.exHa==null?'–':nf(r.exHa)+' U$/ha'}</span></div><div class="r"><span><b>Total</b></span><span><b>${nf(r.totHa)} U$/ha</b></span></div>`})),{yfmt:v=>nf(v)});
+  const G1='#1f6fc9',G2='#f2a600';legend('#legComRk',[{n:'Resultado de la campaña vs comparativo',c:G1},{n:`Venta del stock ${p||''} (vendido en ${c})`,c:G2}]);
+  barH($('#chComRk'),rk.map(r=>({label:r.emp,v:r.totHa,pair:[{n:'Campaña',v:r.a.ha,c:G1},{n:'Existencias',v:r.exHa??0,c:G2}],tip:`<b>${r.emp} · ${c}</b><div class="r"><span>Campaña vs comparativo</span><span>${nf(r.a.ha)} U$/ha</span></div><div class="r"><span>Stock ${p} vendido en ${c}</span><span>${r.exHa==null?'–':nf(r.exHa)+' U$/ha'}</span></div><div class="r"><span><b>Total</b></span><span><b>${nf(r.totHa)} U$/ha</b></span></div>`})),{yfmt:v=>nf(v)});
   /* consistencia histórica */
   const hist=e=>{const v=CAMPS.map(cc=>{const a=comAgg(e,cc);return a?a.idx:null}).filter(x=>x!=null);return {n:v.length,up:v.filter(x=>x>0).length,avg:mean(v)}};
-  let t=`<table><thead><tr><th style="text-align:left">Empresa</th><th>Total U$/ha</th><th>Campaña U$/ha</th><th>Existencias U$/ha</th><th>Precio obtenido vs comparativo</th><th>% vendido al cierre</th><th>Lo vendido vs comparativo</th><th>Stock al 30/6 vs comparativo</th><th>Historial sobre el comparativo</th><th style="text-align:left">Comportamiento</th></tr></thead><tbody>`;
+  let t=`<table><thead><tr><th style="text-align:left">Empresa</th><th>Total U$/ha</th><th>Campaña U$/ha</th><th>Stock ${p||''} U$/ha</th><th>Precio obtenido vs comparativo</th><th>% vendido al cierre</th><th>Lo vendido vs comparativo</th><th>Stock al 30/6 vs comparativo</th><th>Historial sobre el comparativo</th><th style="text-align:left">Comportamiento</th></tr></thead><tbody>`;
   const beh=r=>{const a=r.a,B=[];if(a.pctV!=null)B.push(a.pctV>=.8?'vende casi todo en la campaña':a.pctV<=.5?'retiene mucho grano':'vende parte y retiene parte');
     if(a.idxV!=null&&a.idxS!=null)B.push(a.idxV>a.idxS?'le fue mejor con lo vendido que con lo retenido':'le fue mejor con lo retenido');if(r.x&&r.x.res!=null)B.push(r.x.res>=0?'ganó vendiendo existencias':'perdió vendiendo existencias');return B.join('; ')};
   rk.forEach((r,i)=>{const h=hist(r.emp);t+=`<tr><td style="text-align:left"><b>${i+1}. ${r.emp}</b></td><td class="${r.totHa<0?'neg':''}"><b>${nf(r.totHa)}</b></td><td class="${r.a.ha<0?'neg':''}">${nf(r.a.ha)}</td><td class="${r.exHa<0?'neg':''}">${r.exHa==null?'–':nf(r.exHa)}</td><td class="hm ${hmC(r.a.idx)}">${sgn(r.a.idx)}</td><td>${pf(r.a.pctV)}</td><td class="${r.a.idxV<0?'neg':''}">${sgn(r.a.idxV)}</td><td class="${r.a.idxS<0?'neg':''}">${sgn(r.a.idxS)}</td><td>${h.up} de ${h.n} (prom. ${sgn(h.avg)})</td><td style="text-align:left;white-space:normal;min-width:300px;font-size:12px">${beh(r)}</td></tr>`});
@@ -936,7 +936,7 @@ function rComercial(){
   const ret=rows.filter(r=>r.a.pctV!=null&&r.a.pctV<=.5),ven=rows.filter(r=>r.a.pctV!=null&&r.a.pctV>=.8);
   if(ret.length&&ven.length)L.push(`Las que retuvieron mucho grano (vendieron la mitad o menos al cierre: ${ret.map(r=>r.emp).join(', ')}) obtuvieron en promedio ${sgn(mean(ret.map(r=>r.a.idx)))} contra el comparativo; las que vendieron casi todo (${ven.map(r=>r.emp).join(', ')}), ${sgn(mean(ven.map(r=>r.a.idx)))}.`);
   const cons=EMPS.map(e=>({e,...hist(e)})).filter(o=>o.n>=3).sort((a,b)=>b.up/b.n-a.up/a.n||b.avg-a.avg);if(cons.length)L.push(`Más consistentes en el tiempo: ${cons.slice(0,3).map(o=>`${o.e} (${o.up} de ${o.n} campañas sobre el comparativo)`).join(', ')}.`);
-  if(ex.length){const eb=[...ex].sort((a,b)=>b.x.ha-a.x.ha);L.push(`Venta de existencias ${p}: mejor ${eb[0].emp} (${nf(eb[0].x.ha)} U$/ha de existencias), peor ${eb[eb.length-1].emp} (${nf(eb[eb.length-1].x.ha)} U$/ha). ${ex.filter(r=>r.x.res>0).length} de ${ex.length} ganaron al vender su stock.`)}
+  if(ex.length){const eb=[...ex].sort((a,b)=>b.x.ha-a.x.ha);L.push(`Venta del stock ${p} (vendido durante ${c}): mejor ${eb[0].emp} (${nf(eb[0].x.ha)} U$/ha de existencias), peor ${eb[eb.length-1].emp} (${nf(eb[eb.length-1].x.ha)} U$/ha). ${ex.filter(r=>r.x.res>0).length} de ${ex.length} ganaron al vender su stock.`)}
   $('#cmtCom').innerHTML=`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   /* por cultivo */
   const cu=[...new Set(MB.filter(m=>m.camp===c&&m.act==='Agricola'&&m.tn>0&&m.pcomp>0).map(m=>m.cult))].map(k=>({k,s:MB.filter(m=>m.camp===c&&m.cult===k).reduce((a,m)=>a+m.sup,0)})).sort((a,b)=>b.s-a.s).map(o=>o.k).filter(k=>rows.some(r=>{const a=comAgg(r.emp,c,k);return a&&Math.abs(a.idx)>0.0005}));
@@ -953,7 +953,7 @@ function rComercial(){
   /* existencias */
   const ce=[...new Set(EXI.map(x=>x.camp))].sort();
   const sold=k=>{const m=/^(\d{4})-(\d{4})$/.exec(k);return m?`${+m[1]+1}-${+m[2]+1}`:k};
-  let w=`<table><thead><tr><th>Empresa</th>${ce.map(k=>`<th style="text-align:center">${sold(k).replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}<th>Promedio U$/ha</th><th>Veces con ganancia</th></tr></thead><tbody>`;
+  let w=`<table><thead><tr><th>Empresa</th>${ce.map(k=>`<th style="text-align:center;line-height:1.25">Stock ${k.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}<br><span style="font-weight:400;font-size:11px">vendido en ${sold(k).replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</span></th>`).join('')}<th>Promedio U$/ha</th><th>Veces con ganancia</th></tr></thead><tbody>`;
   const ee=[...new Set(EXI.map(x=>x.emp))].map(e=>{const v=ce.map(k=>EXI.find(x=>x.emp===e&&x.camp===k));const hs=v.filter(x=>x&&x.ha!=null);return {e,v,avg:mean(hs.map(x=>x.ha)),up:hs.filter(x=>x.res>0).length,n:hs.length}}).sort((a,b)=>(b.avg??-1e9)-(a.avg??-1e9));
   for(const o of ee)w+=`<tr><td>${o.e}</td>${o.v.map(x=>`<td class="hm ${x&&x.ha!=null?(x.ha>=30?'q1':x.ha>0?'q2':x.ha>-30?'q3':'q4'):''}" title="${x?`Venta U$ ${nf(x.venta)} · valor de cierre U$ ${nf(x.costo)} · resultado U$ ${nf(x.res)} · ${nf(x.has)} ha`:''}">${x&&x.ha!=null?nf(x.ha):'·'}</td>`).join('')}<td><b>${nf(o.avg)}</b></td><td>${o.up} de ${o.n}</td></tr>`;
   $('#tbComExi').innerHTML=w+'</tbody></table><p class="note">Valores en U$ por hectárea de existencias (columna U$/ha de la hoja). Pasá el mouse para ver venta, valor de cierre y resultado.</p>';
