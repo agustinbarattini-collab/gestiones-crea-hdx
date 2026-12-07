@@ -198,6 +198,10 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
         <div class="card"><h3 id="tCultEvo">Rinde promedio del grupo por campaña</h3><div class="legend" id="legCult"></div><div class="chart" id="chCultEvo"></div></div>
       </div>
       <div class="card tablewrap" id="tbCult"></div>
+      <h3 style="margin-top:8px">Índices de rinde</h3>
+      <p class="lead">Rinde de la campaña contra el promedio histórico de la misma empresa en ese cultivo (sus otras campañas), y contra el promedio del grupo en la campaña. 100 = igual al promedio.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Comparar contra el grupo<span class="seg" id="fBaseG"><button data-v="total" aria-pressed="true">Grupo total</button><button data-v="zona">Su zona</button></span></label></div>
+      <div class="card tablewrap" id="tbIdx"></div>
     </section>
   </div>
 
@@ -290,7 +294,7 @@ const KPI_SEL=['rg','rf','ebit','mn','mb','roa','roe','in','cd','adm','ger','arr
 let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',cmp:[]};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',cmp:[]};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -399,7 +403,7 @@ function initFilters(){
   if(!state.cmp.length)state.cmp=[];
 }
 function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[prop]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}}
-seg('#fUni','uni');seg('#fProm','prom');
+seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fProm','prom');
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -632,9 +636,26 @@ function rCultivos(){
   const ev=CAMPS.map(cc=>{const x=MB.filter(m=>m.camp===cc&&m.cult===cu&&m.act==='Agricola'&&inZ(m));const e={};for(const m of x){const o=e[m.emp]=e[m.emp]||{s:0,t:0};o.s+=m.sup;o.t+=m.tn||0}const vv=Object.values(e).filter(o=>o.s&&o.t),rr=vv.map(o=>o.t/o.s);return {avg:state.prom==='pond'?(vv.length?vv.reduce((a,o)=>a+o.t,0)/vv.reduce((a,o)=>a+o.s,0):null):mean(rr),max:rr.length?Math.max(...rr):null,min:rr.length?Math.min(...rr):null}});
   $('#tCultEvo').textContent=`Rinde de ${cu} por campaña (tn/ha)`;
   const SC=[{n:'Mejor empresa',c:css('--s1'),v:ev.map(e=>e.max)},{n:state.prom==='pond'?'Promedio ponderado':'Promedio empresas',c:css('--mid'),v:ev.map(e=>e.avg),w:3},{n:'Peor empresa',c:css('--s2'),v:ev.map(e=>e.min)}];legend('#legCult',SC);lineChart($('#chCultEvo'),CAMPS,SC,{h:260,yfmt:v=>nf(v,1)});
+  rIndices(c,cu,inZ);
   const avg=f=>{const rr=rows.filter(r=>f(r)!=null&&isFinite(f(r)));if(state.prom!=='pond')return mean(rr.map(f));const s=rr.reduce((a,r)=>a+r.sup,0);return s?rr.reduce((a,r)=>a+f(r)*r.sup,0)/s:null};
   $('#tbCult').innerHTML=`<table><thead><tr><th>Empresa</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th><th>Precio neto producción (U$/tn)</th><th>Ingreso neto (U$/ha)</th><th>Gastos directos (U$/ha)</th><th>Alquiler (U$/ha)</th><th>Margen bruto (U$/ha)</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td><td>${r.precio?nf(r.precio):'–'}</td><td>${nf(r.in)}</td><td>${nf(r.gd)}</td><td>${nf(r.alq)}</td><td class="${r.mb<0?'neg':''}">${nf(r.mb)}</td></tr>`).join('')}
   <tr class="tot"><td>${state.prom==='pond'?'Promedio ponderado por ha':'Promedio empresas'}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td><td>${nf(avg(r=>r.precio))}</td><td>${nf(avg(r=>r.in))}</td><td>${nf(avg(r=>r.gd))}</td><td>${nf(avg(r=>r.alq))}</td><td>${nf(avg(r=>r.mb))}</td></tr></tbody></table><p class="note">Precio neto producción: incluye lo vendido más el saldo sin vender (promedio ponderado por toneladas). Margen bruto con precio real (columna «MB Total. P Real»). Ordenado de mayor a menor margen.</p>`;
+}
+
+function rIndices(c,cu,inZ){
+  const base=MB.filter(m=>m.cult===cu&&m.act==='Agricola'&&m.sup);
+  const agg=(xs)=>{const o={};for(const m of xs){const k=m.emp;const a=o[k]=o[k]||{s:0,t:0,z:{}};a.s+=m.sup;a.t+=m.tn||0;a.z[m.zona]=(a.z[m.zona]||0)+m.sup}return o};
+  const grpAvg=(xs)=>{const o=Object.values(agg(xs)).filter(a=>a.s&&a.t);if(!o.length)return null;return state.prom==='pond'?o.reduce((x,a)=>x+a.t,0)/o.reduce((x,a)=>x+a.s,0):mean(o.map(a=>a.t/a.s))};
+  const cur=agg(base.filter(m=>m.camp===c&&inZ(m)));
+  const rows=Object.entries(cur).filter(([e,a])=>a.s&&a.t).map(([e,a])=>{
+    const r=a.t/a.s,zona=Object.entries(a.z).sort((x,y)=>y[1]-x[1])[0][0];
+    const hist=CAMPS.filter(cc=>cc!==c).map(cc=>{const h=agg(base.filter(m=>m.camp===cc&&m.emp===e&&inZ(m)))[e];return h&&h.s&&h.t?h.t/h.s:null}).filter(v=>v!=null);
+    const hp=mean(hist);
+    const g=grpAvg(base.filter(m=>m.camp===c&&(state.baseG==='zona'?m.zona===zona:true)&&(state.baseG==='zona'||inZ(m))));
+    return {e,zona,r,hp,nh:hist.length,ip:hp?r/hp:null,g,ig:g?r/g:null}}).sort((x,y)=>(y.ig||0)-(x.ig||0));
+  const ix=v=>v==null?'<td class="z">–</td>':`<td class="${v>=1.05?'pos':v<=0.95?'neg':''}"><b>${fmt0.format(v*100)}</b></td>`;
+  $('#tbIdx').innerHTML=`<table><thead><tr><th>Empresa</th><th>Zona</th><th>Rinde ${c} (tn/ha)</th><th>Promedio propio (tn/ha)</th><th>Campañas</th><th>Índice vs su promedio</th><th>Promedio ${state.baseG==='zona'?'de su zona':'del grupo'} (tn/ha)</th><th>Índice vs ${state.baseG==='zona'?'su zona':'el grupo'}</th></tr></thead><tbody>${rows.map(o=>`<tr><td><b>${o.e}</b></td><td>${o.zona}</td><td>${nf(o.r,2)}</td><td>${nf(o.hp,2)}</td><td>${o.nh}</td>${ix(o.ip)}<td>${nf(o.g,2)}</td>${ix(o.ig)}</tr>`).join('')}</tbody></table>
+  <p class="note">Índice = rinde de la campaña / promedio × 100. En verde 105 o más, en rojo 95 o menos. «Promedio propio» = promedio de las demás campañas de la empresa en ese cultivo (respetando el filtro de zona). «Su zona» compara contra las empresas que produjeron ese cultivo en la misma zona esa campaña; si la empresa está en más de una zona, se toma la de mayor superficie. El promedio del grupo es ${state.prom==='pond'?'ponderado por ha':'simple (cada empresa pesa igual)'}.</p>`;
 }
 
 function rEmpresa(){
