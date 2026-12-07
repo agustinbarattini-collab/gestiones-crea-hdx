@@ -262,9 +262,27 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       </div>
     </section>
     <section>
-      <h2>Origen y aplicación de fondos · cuadro de resultados</h2>
-      <p class="lead">De dónde salieron los fondos de la campaña (movimientos de cuentas en pesos o en dólares, o el resultado del ejercicio) y en qué se aplicaron. A la derecha, el beneficio antes de intereses e impuestos (BAII) y cuánto se llevaron intereses, impuestos y retiros.</p>
-      <div class="card tablewrap" id="tbPatF"></div>
+      <h2 id="tRent">Rentabilidad</h2>
+      <p class="lead">Rentabilidad sobre el patrimonio neto = margen de ventas × rotación × apalancamiento. Muestra si una empresa gana por lo que le queda de cada peso facturado (margen), por cuánto factura con su activo (rotación) o por trabajar con deuda (apalancamiento). Datos de la hoja Patrimonial, informe Resultados.</p>
+      <div class="card tablewrap" id="tbRent"></div>
+      <div class="grid2">
+        <div class="card"><h3>Margen de ventas vs rotación</h3><div class="chart" id="chRent"></div><p class="note">En azul, las empresas con rentabilidad s/ PN igual o mayor a la mediana del grupo; en naranja, las de menor.</p></div>
+        <div class="card" id="cmtRent"></div>
+      </div>
+      <div class="card tablewrap" id="tbCuadro"></div>
+    </section>
+    <section>
+      <h2 id="tFon">Origen y aplicación de fondos</h2>
+      <p class="lead">Qué cambió en el balance entre el inicio y el cierre. La plata sale de una ganancia, de tomar más deuda o de achicar algún activo, y va a hacer crecer activos, a pagar deuda o a cubrir un quebranto.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Ver<select id="fFonE"></select></label></div>
+      <div class="card" id="cmtFon"></div>
+      <div class="grid2">
+        <div class="card"><h3>¿De dónde salió y a dónde fue la plata?</h3><div class="legend" id="legFon1"></div><div class="chart" id="chFon1"></div></div>
+        <div class="card"><h3>¿En qué moneda?</h3><div class="chart" id="chFon3"></div><p class="note" id="noteFon3"></p></div>
+      </div>
+      <div class="card"><h3>¿A qué tipo de bien? (cambio entre inicio y cierre)</h3><p class="note" style="margin-top:0">A la derecha, a dónde fue la plata (activos que crecieron o deuda que se pagó). A la izquierda, de dónde salió (resultado, deuda nueva o activos que se achicaron).</p><div class="chart" id="chFon2"></div></div>
+      <h3 style="margin-top:8px">Por empresa</h3>
+      <div class="card tablewrap" id="tbFon"></div>
     </section>
   </div>
 
@@ -357,7 +375,7 @@ let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let PAT=[];  // Patrimonial: filas crudas
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo'};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
@@ -475,7 +493,7 @@ function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b
 seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
 $('#fPie').onchange=e=>{state.pie=e.target.value;render()};
 $('#fCmtC').onchange=e=>{state.cmtC=e.target.value;render()};seg('#fSub','sub');seg('#fCostU','costU');
-$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');seg('#fPatM','patM');$('#fPatI').onchange=e=>{state.patI=e.target.value;render()};$('#fPatE').onchange=e=>{state.patE=e.target.value;render()};
+$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');seg('#fPatM','patM');$('#fPatI').onchange=e=>{state.patI=e.target.value;render()};$('#fPatE').onchange=e=>{state.patE=e.target.value;render()};$('#fFonE').onchange=e=>{state.fonE=e.target.value;render()};
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -517,8 +535,8 @@ function lineChart(el,xs,series,{h=300,yfmt=shortM}={}){
     showTip(ev,`<b>${xs[i]}</b>`+series.map(se=>`<div class="r"><span><span class="sw" style="background:${se.c}"></span> ${se.n}</span><span>${se.v[i]==null?'–':yfmt(se.v[i])}</span></div>`).join(''))};
   svg.onmouseleave=()=>{xh.setAttribute('visibility','hidden');hideTip()};
 }
-function barH(el,items,{ref=null,refLabel='',yfmt=nf}={}){
-  const PR=items.some(i=>i.pair),W=Math.max(el.clientWidth||800,320),bh=PR?30:22,gap=PR?10:6,m={l:70,r:70,t:24,b:24},h=m.t+m.b+items.length*(bh+gap);
+function barH(el,items,{ref=null,refLabel='',yfmt=nf,ml=70}={}){
+  const PR=items.some(i=>i.pair),W=Math.max(el.clientWidth||800,320),bh=PR?30:22,gap=PR?10:6,m={l:ml,r:70,t:24,b:24},h=m.t+m.b+items.length*(bh+gap);
   const vals=(PR?items.flatMap(i=>i.pair.map(p=>p.v)):items.map(i=>i.v)).concat(ref!=null?[ref]:[]);const ticks=niceTicks(Math.min(0,...vals),Math.max(0,...vals)),lo=ticks[0],hi=ticks[ticks.length-1];
   const iw=W-m.l-m.r,X=v=>m.l+(v-lo)/(hi-lo)*iw;
   let s=`<svg viewBox="0 0 ${W} ${h}">`;
@@ -530,13 +548,13 @@ function barH(el,items,{ref=null,refLabel='',yfmt=nf}={}){
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.b').forEach(g=>{const it=items[+g.dataset.i];g.onmousemove=ev=>showTip(ev,it.tip||`<b>${it.label}</b><div class="r"><span>Valor</span><span>${yfmt(it.v)}</span></div>`);g.onmouseleave=hideTip});
 }
-function scatter(el,pts,{xl,yl,h=300}={}){
+function scatter(el,pts,{xl,yl,h=300,yfmt=nf}={}){
   const W=Math.max(el.clientWidth||500,300),m={l:56,r:16,t:12,b:40},iw=W-m.l-m.r,ih=h-m.t-m.b;
   if(!pts.length){el.innerHTML='<p class="note">Sin datos para este cultivo y campaña.</p>';return}
   const xt=niceTicks(Math.min(...pts.map(p=>p.x)),Math.max(...pts.map(p=>p.x)),4),yt=niceTicks(Math.min(0,...pts.map(p=>p.y)),Math.max(...pts.map(p=>p.y)),4);
   const X=v=>m.l+(v-xt[0])/(xt[xt.length-1]-xt[0])*iw,Y=v=>m.t+ih-(v-yt[0])/(yt[yt.length-1]-yt[0])*ih;
   let s=`<svg viewBox="0 0 ${W} ${h}">`;
-  for(const t of yt)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${nf(t)}</text>`;
+  for(const t of yt)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${yfmt(t)}</text>`;
   for(const t of xt)s+=`<text x="${X(t)}" y="${h-22}" text-anchor="middle">${nf(t,1)}</text>`;
   s+=`<text x="${m.l+iw/2}" y="${h-4}" text-anchor="middle">${xl}</text><text transform="translate(12 ${m.t+ih/2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
   pts.forEach((p,i)=>{s+=`<g class="p" data-i="${i}"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="14" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="6" fill="${p.c}" stroke="${css('--surface')}" stroke-width="2"/><text x="${X(p.x)+9}" y="${Y(p.y)-8}" style="fill:${css('--text')}">${p.label}</text></g>`});
@@ -719,9 +737,6 @@ const PIX=[
  {g:'Rentabilidad y crecimiento'},
  {k:'pnv',l:'Variación del patrimonio neto (cierre vs inicio)',fl:(e,c)=>{const i=patSums(e,c,'i'),f=patSums(e,c,'f');return i&&f&&i.PN>0?f.PN/i.PN-1:null},hi:1,warn:v=>v<0},
  {k:'rpn',l:'Rentabilidad s/ patrimonio neto',fl:(e,c)=>patFlow(e,c,'rentabilidad p. neto'),hi:1,warn:v=>v<0},
- {k:'mv',l:'Margen de ventas',fl:(e,c)=>patFlow(e,c,'margen de ventas'),x:2,hi:1},
- {k:'rot',l:'Rotación (facturación / activo)',fl:(e,c)=>patFlow(e,c,'rotación'),x:2,hi:1},
- {k:'apal',l:'Apalancamiento',fl:(e,c)=>patFlow(e,c,'apalancamiento'),x:2},
 ];
 const PI=Object.fromEntries(PIX.filter(i=>i.k).map(i=>[i.k,i]));
 const pfmt=(it,v)=>v==null||!isFinite(v)?'–':it.x?nf(v,it.x===2?2:2):pf(v);
@@ -779,16 +794,73 @@ function rPatrimonial(){
   const GP=[{n:'Pasivo corriente',c:'#d9561a'},{n:'Pasivo no corriente',c:'#f5a97c'},{n:'Patrimonio neto',c:'#2e7d32'}];
   const rowsA=[],rowsP=[];for(const e of emps){const s=patSums(e,c,'f');rowsA.push({label:e,parts:[s.ACd/s.A,(s.AC-s.ACd)/s.A,s.tierra/s.A,(s.ANC-s.tierra)/s.A]});rowsP.push({label:e,parts:[s.PC/s.A,s.PNC/s.A,Math.max(0,s.PN)/s.A]})}
   legend('#legPatA',GA);legend('#legPatP',GP);stackH($('#chPatA'),rowsA,GA,{yfmt:v=>pct(v)});stackH($('#chPatP'),rowsP,GP,{yfmt:v=>pct(v)});
-  /* fondos */
-  const F=[['Origen en $','origen fondos $'],['Origen en U$S','origen fondos u$s'],['Origen: resultado','origen fondos resultado'],['Aplicación en $','aplicación fondos $'],['Aplicación en U$S','aplicación fondos u$s'],['Aplicación: quebranto','aplicación fondos quebranto']];
-  const CR=[['BAII','baii'],['Intereses','intereses'],['Impuestos','impuestos'],['Retiros / dividendos','dividendos'],['Beneficio neto','b. neto']];
-  const fv2=(e,d)=>patFlow(e,c,d);
-  let tf=`<table><thead><tr><th>Empresa</th>${F.map(f=>`<th>${f[0]}</th>`).join('')}<th>% origen resultado</th>${CR.map(f=>`<th>${f[0]}</th>`).join('')}<th>Cobertura intereses</th></tr></thead><tbody>`;
-  const tot2={};const rowF=(lab,get,bold)=>{const o=F.map(f=>get(f[1])),org=o.slice(0,3).reduce((a,b)=>a+(b||0),0),cr=CR.map(f=>get(f[1])),cob=cr[0]!=null&&cr[1]?cr[0]/Math.abs(cr[1]):null;
-    return `<tr class="${bold?'tot':''}"><td>${lab}</td>${o.map(v=>`<td class="${v==null?'z':''}">${v==null?'–':shortM(v)}</td>`).join('')}<td>${org?pct((o[2]||0)/org):'–'}</td>${cr.map(v=>`<td class="${v==null?'z':v<0?'neg':''}">${v==null?'–':shortM(v)}</td>`).join('')}<td class="${cob!=null&&cob<1.5?'neg':''}">${cob==null?'–':nf(cob,1)}</td></tr>`};
-  for(const e of emps){tf+=rowF(e,d=>fv2(e,d));for(const [,d] of [...F,...CR]){const v=fv2(e,d);if(v!=null)tot2[d]=(tot2[d]||0)+v}}
-  tf+=rowF('Total grupo',d=>tot2[d]??null,1);
-  $('#tbPatF').innerHTML=tf+'</tbody></table>';
+  rRent(c,emps);rFondos(c,emps);
+}
+/* ---------- Rentabilidad (DuPont) y Origen y aplicación de fondos ---------- */
+function rRent(c,emps){
+  const md=a=>quantile(a,.5);
+  const rows=emps.map(e=>({e,fac:patFlow(e,c,'facturación'),mv:patFlow(e,c,'margen de ventas'),rot:patFlow(e,c,'rotación'),apal:patFlow(e,c,'apalancamiento'),rpn:patFlow(e,c,'rentabilidad p. neto')})).filter(r=>r.mv!=null||r.rpn!=null);
+  const M={mv:md(rows.map(r=>r.mv)),rot:md(rows.map(r=>r.rot)),apal:md(rows.map(r=>r.apal)),rpn:md(rows.map(r=>r.rpn)),fac:md(rows.map(r=>r.fac))};
+  const LN={mv:'margen de ventas',rot:'rotación',apal:'apalancamiento'};
+  const lev=r=>{const sc=['mv','rot','apal'].filter(k=>r[k]!=null&&M[k]).map(k=>({k,q:r[k]<=0?-9:Math.log(r[k]/M[k])}));if(!sc.length)return ['–','–'];sc.sort((a,b)=>b.q-a.q);
+    return [sc[0].q>0.1?LN[sc[0].k]:'–',sc[sc.length-1].q<-0.1?LN[sc[sc.length-1].k]:'–']};
+  rows.sort((a,b)=>(b.rpn??-9)-(a.rpn??-9));
+  $('#tRent').textContent=`Rentabilidad · ${c}`;
+  let t=`<table><thead><tr><th>Empresa</th><th>Facturación</th><th>Margen de ventas</th><th>Rotación</th><th>Apalancamiento</th><th>Rentab. s/ PN</th><th style="text-align:left">Se apoya en</th><th style="text-align:left">Flojo en</th></tr></thead><tbody>`;
+  for(const r of rows){const [a,b]=lev(r);t+=`<tr><td>${r.e}</td><td>${r.fac==null?'–':shortM(r.fac)}</td><td class="${r.mv<0?'neg':''}">${r.mv==null?'–':nf(r.mv,2)}</td><td>${r.rot==null?'–':nf(r.rot,2)}</td><td>${r.apal==null?'–':nf(r.apal,2)}</td><td class="${r.rpn<0?'neg':''}"><b>${pf(r.rpn)}</b></td><td style="text-align:left" class="pos">${a}</td><td style="text-align:left" class="neg">${b}</td></tr>`}
+  t+=`<tr class="tot"><td>Mediana grupo</td><td>${shortM(M.fac)}</td><td>${nf(M.mv,2)}</td><td>${nf(M.rot,2)}</td><td>${nf(M.apal,2)}</td><td>${pf(M.rpn)}</td><td></td><td></td></tr>`;
+  $('#tbRent').innerHTML=t+`</tbody></table><p class="note">«Se apoya en» y «Flojo en» comparan cada factor contra la mediana del grupo (más de 10% arriba o abajo). Apalancamiento = activo / patrimonio neto: 1,00 es sin deuda.</p>`;
+  {const C=[];const hi=rows.filter(r=>r.rpn!=null&&r.rpn>=M.rpn),lo=rows.filter(r=>r.rpn!=null&&r.rpn<M.rpn);const cnt=(rs,k)=>rs.filter(r=>lev(r)[0]===k).length;
+   C.push(`Mediana del grupo: rentabilidad s/ PN de <b>${pf(M.rpn)}</b>, con margen de ventas ${nf(M.mv,2)}, rotación ${nf(M.rot,2)} y apalancamiento ${nf(M.apal,2)}.`);
+   if(hi.length)C.push(`Entre las ${hi.length} de rentabilidad igual o mayor a la mediana: `+['margen de ventas','rotación','apalancamiento'].map(k=>[k,hi.filter(r=>lev(r)[0]===k).map(r=>r.e)]).filter(x=>x[1].length).map(([k,es])=>`${es.length} se apoyan en ${k} (${es.join(', ')})`).join('; ')+'.');
+   const neg=rows.filter(r=>r.rpn<0);if(neg.length)C.push(`Con rentabilidad negativa: ${neg.map(r=>`${r.e} (${pf(r.rpn)})`).join(', ')}.`);
+   const ap=rows.filter(r=>r.apal>=1.3);C.push(ap.length?`Usan deuda de forma importante (apalancamiento de 1,3 o más): ${ap.map(r=>`${r.e} (${nf(r.apal,2)})`).join(', ')}.`:'Ninguna empresa trabaja con mucha deuda: el apalancamiento es bajo en todo el grupo.');
+   $('#cmtRent').innerHTML=`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${C.map(x=>`<li>${x}</li>`).join('')}</ul>`}
+  scatter($('#chRent'),rows.filter(r=>r.mv!=null&&r.rot!=null).map(r=>({x:r.rot,y:r.mv,label:r.e,c:r.rpn!=null&&r.rpn>=M.rpn?css('--q1'):css('--q4'),tip:`<b>${r.e}</b><div class="r"><span>Margen de ventas</span><span>${nf(r.mv,2)}</span></div><div class="r"><span>Rotación</span><span>${nf(r.rot,2)}</span></div><div class="r"><span>Apalancamiento</span><span>${nf(r.apal,2)}</span></div><div class="r"><span>Rentab. s/ PN</span><span>${pf(r.rpn)}</span></div>`})),{xl:'Rotación (facturación / activo)',yl:'Margen de ventas',h:320,yfmt:v=>nf(v,2)});
+  /* cuadro de resultados */
+  const CR=emps.map(e=>{const b=patFlow(e,c,'baii'),i=patFlow(e,c,'intereses'),im=patFlow(e,c,'impuestos'),d=patFlow(e,c,'dividendos'),n=patFlow(e,c,'b. neto');return {e,b,i,im,d,n}}).filter(r=>r.b!=null||r.n!=null).sort((a,b)=>(b.b??0)-(a.b??0));
+  const m=v=>v==null||!v?'–':shortM(-Math.abs(v)),sm=k=>CR.reduce((a,r)=>a+(r[k]||0),0);
+  let u=`<h3>Del BAII al beneficio neto</h3><table><thead><tr><th>Empresa</th><th>BAII (antes de intereses e impuestos)</th><th>Intereses</th><th>Impuestos</th><th>Retiros / dividendos</th><th>Beneficio neto</th><th>Intereses / BAII</th><th>Cobertura de intereses</th></tr></thead><tbody>`;
+  const row=(l,r,cls='')=>{const cob=r.b!=null&&r.i?r.b/Math.abs(r.i):null;return `<tr class="${cls}"><td>${l}</td><td class="${r.b<0?'neg':''}">${r.b==null?'–':shortM(r.b)}</td><td class="neg">${m(r.i)}</td><td class="neg">${m(r.im)}</td><td class="neg">${m(r.d)}</td><td class="${r.n<0?'neg':''}"><b>${r.n==null?'–':shortM(r.n)}</b></td><td>${r.b>0&&r.i?pf(Math.abs(r.i)/r.b):'–'}</td><td class="${cob!=null&&cob<1.5?'neg':''}">${cob==null?'sin intereses':nf(cob,1)+' veces'}</td></tr>`};
+  for(const r of CR)u+=row(r.e,r);u+=row('Total grupo',{b:sm('b'),i:sm('i'),im:sm('im'),d:sm('d'),n:sm('n')},'tot');
+  $('#tbCuadro').innerHTML=u+'</tbody></table>';
+}
+function fCatA(d){d=d.toLowerCase();return /caja|banco|inversi/.test(d)?'Caja, bancos e inversiones':/cr[eé]dito/.test(d)?'Créditos':/stock/.test(d)?'Stock de granos':/insumo|sementera|rollo/.test(d)?'Insumos, sementeras y rollos':/hacienda/.test(d)?'Hacienda':/tierra|mejora/.test(d)?'Tierra y mejoras':/maquin|veh[ií]c|herra|mueble|bienes de uso/.test(d)?'Maquinaria y vehículos':/pastur/.test(d)?'Pasturas':'Otros activos'}
+function fCatP(d){d=d.toLowerCase();return d.startsWith('bancari')?'Deuda bancaria':/fiscal/.test(d)?'Deudas fiscales y sociales':'Deuda no bancaria'}
+function fondos(c,es){const cat={},o={res:0,deuda:0,achique:0,activos:0,pago:0,queb:0,oP:0,oU:0,aP:0,aU:0,uI:0,uF:0,aI:0,aF:0};
+  for(const e of es){for(const r of PAT){if(r.emp!==e||r.camp!==c||r.inf!=='patrimonial'||(r.i==null&&r.f==null))continue;const d=(r.f||0)-(r.i||0);if(!d)continue;
+      const A=r.cu.startsWith('activo'),U=r.mon==='u$s';const use=A?d:-d;const k=A?fCatA(r.desc):(d>0?'Más ':'Pago de ')+fCatP(r.desc).toLowerCase();
+      cat[k]=(cat[k]||0)+use;
+      if(A){if(d>0)o.activos+=d;else o.achique-=d;if(U){o.uI+=r.i||0;o.uF+=r.f||0}o.aI+=r.i||0;o.aF+=r.f||0}else{if(d>0)o.deuda+=d;else o.pago-=d;if(U){o.uI-=r.i||0;o.uF-=r.f||0}}
+      if(use>0){U?o.aU+=use:o.aP+=use}else{U?o.oU-=use:o.oP-=use}}
+    const bn=patFlow(e,c,'b. neto');if(bn!=null){if(bn>=0)o.res+=bn;else o.queb-=bn}}
+  if(o.res)cat['Resultado del ejercicio (ganancia)']=-o.res;if(o.queb)cat['Quebranto']=o.queb;
+  o.cat=cat;o.O=o.res+o.deuda+o.achique;o.Ap=o.activos+o.pago+o.queb;return o}
+function rFondos(c,emps){
+  if(state.fonE!=='grupo'&&!emps.includes(state.fonE))state.fonE='grupo';
+  $('#fFonE').innerHTML=`<option value="grupo">Todo el grupo</option>`+emps.map(e=>`<option>${e}</option>`).join('');$('#fFonE').value=state.fonE;
+  const es=state.fonE==='grupo'?emps:[state.fonE],F=fondos(c,es),who=state.fonE==='grupo'?'el grupo':state.fonE;
+  $('#tFon').textContent=`Origen y aplicación de fondos · ${c}`;
+  const G=[{n:'Resultado (ganancia)',c:'#2e7d32'},{n:'Más deuda',c:'#d9561a'},{n:'Achique de activos',c:'#f5a97c'},{n:'Crecimiento de activos',c:'#1f6fc9'},{n:'Pago de deuda',c:'#8fbdf0'},{n:'Quebranto',c:'#7b1e2e'}];
+  legend('#legFon1',G);stackH($('#chFon1'),[{label:'De dónde salió',parts:[F.res,F.deuda,F.achique,0,0,0]},{label:'A dónde fue',parts:[0,0,0,F.activos,F.pago,F.queb]}],G,{yfmt:shortM});
+  const items=Object.entries(F.cat).filter(([,v])=>Math.abs(v)>=1).map(([k,v])=>({label:k,v,c:v>0?'#1f6fc9':'#d9561a',tip:`<b>${k}</b><div class="r"><span>${v>0?'A dónde fue (aplicación)':'De dónde salió (origen)'}</span><span>U$ ${nf(Math.abs(v))}</span></div>`})).sort((a,b)=>b.v-a.v);
+  barH($('#chFon2'),items,{yfmt:shortM,ml:210});
+  barH($('#chFon3'),[{label:'Origen en $',v:-F.oP,c:'#f5a97c'},{label:'Origen en U$S',v:-F.oU,c:'#d9561a'},{label:'Aplicación en $',v:F.aP,c:'#8fbdf0'},{label:'Aplicación en U$S',v:F.aU,c:'#1f6fc9'}],{yfmt:shortM,ml:130});
+  $('#noteFon3').innerHTML=`Sin contar el resultado. Posición neta en dólares (activos en U$S menos deudas en U$S): <b>U$ ${shortM(F.uI)}</b> al inicio y <b>U$ ${shortM(F.uF)}</b> al cierre.`;
+  /* lectura */
+  const pc=(a,b)=>b?pf(a/b):'–';const top=(arr,n)=>arr.slice(0,n).map(o=>`${o.label.toLowerCase()} (U$ ${shortM(Math.abs(o.v))})`).join(', ');
+  const srcs=[['su ganancia',F.res],['tomar más deuda',F.deuda],['achicar activos',F.achique]].sort((a,b)=>b[1]-a[1]),uses=[['hacer crecer activos',F.activos],['pagar deuda',F.pago],['cubrir el quebranto',F.queb]].sort((a,b)=>b[1]-a[1]);
+  const L=[];if(F.O)L.push(`En ${who} se movieron <b>U$ ${shortM(F.O)}</b>. La plata salió sobre todo de ${srcs[0][0]} (${pc(srcs[0][1],F.O)})${srcs[1][1]?` y de ${srcs[1][0]} (${pc(srcs[1][1],F.O)})`:''}, y fue principalmente a ${uses[0][0]} (${pc(uses[0][1],F.Ap)})${uses[1][1]?` y a ${uses[1][0]} (${pc(uses[1][1],F.Ap)})`:''}.`);
+  const ap=items.filter(o=>o.v>0),or=items.filter(o=>o.v<0).reverse();
+  if(ap.length)L.push(`Destinos principales: ${top(ap,3)}.`);if(or.length)L.push(`Fuentes principales: ${top(or,3)}.`);
+  const aT=F.aP+F.aU,oT=F.oP+F.oU;if(aT)L.push(`El ${pc(F.aU,aT)} de lo aplicado quedó en dólares y el ${pc(F.oU,oT)} de lo que salió de cuentas del balance vino de dólares. La posición neta en U$S ${F.uF>=F.uI?'subió':'bajó'} ${shortM(Math.abs(F.uF-F.uI))}.`);
+  $('#cmtFon').innerHTML=L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="note">Sin movimientos cargados.</p>';
+  /* tabla por empresa */
+  let t=`<table><thead><tr><th>Empresa</th><th>Fondos movidos</th><th>De resultado</th><th>De más deuda</th><th>De achicar activos</th><th>A crecer activos</th><th>A pagar deuda</th><th>A quebranto</th><th style="text-align:left">Principal destino</th><th style="text-align:left">Principal fuente</th><th>Aplicado en U$S</th></tr></thead><tbody>`;
+  const rowT=(l,X,cls='')=>{const ent=Object.entries(X.cat).sort((a,b)=>b[1]-a[1]);const d=ent[0]&&ent[0][1]>0?ent[0][0]:'–',f=ent.length&&ent[ent.length-1][1]<0?ent[ent.length-1][0]:'–';
+    return `<tr class="${cls}"><td>${l}</td><td>${shortM(X.O)}</td><td>${pc(X.res,X.O)}</td><td>${pc(X.deuda,X.O)}</td><td>${pc(X.achique,X.O)}</td><td>${pc(X.activos,X.Ap)}</td><td>${pc(X.pago,X.Ap)}</td><td>${pc(X.queb,X.Ap)}</td><td style="text-align:left">${d}</td><td style="text-align:left">${f}</td><td>${pc(X.aU,X.aP+X.aU)}</td></tr>`};
+  for(const e of emps)t+=rowT(e,fondos(c,[e]));t+=rowT('Todo el grupo',fondos(c,emps),'tot');
+  $('#tbFon').innerHTML=t+'</tbody></table><p class="note">Porcentajes de «De…» sobre el total que salió; de «A…» sobre el total aplicado. Lo que sale de un lado entra en el otro, así que los dos totales deberían coincidir.</p>';
 }
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
