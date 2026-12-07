@@ -217,7 +217,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <div class="card tablewrap" id="tbMtz"></div>
       </div>
       <div data-sub="cost" class="hidden">
-        <p class="lead">Costos del cultivo por empresa: gastos directos por rubro más el alquiler. Se pueden ver por hectárea, por tonelada producida, o en toneladas por hectárea al precio neto comparativo (cuántas toneladas hacen falta para pagar cada costo).</p>
+        <p class="lead">Costos directos del cultivo por empresa, por rubro y sin alquiler. «U$/tn producida» compara el costo por tonelada, sin y con alquiler, contra el precio neto comparativo. «tn/ha a precio comparativo» muestra cuántas toneladas por hectárea hacen falta para pagar cada rubro.</p>
         <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Expresar en<span class="seg" id="fCostU"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tn">U$/tn producida</button><button data-v="eq">tn/ha a precio comparativo</button></span></label></div>
         <div class="card"><h3 id="tCost">Costos por empresa</h3><div class="legend" id="legCost"></div><div class="chart" id="chCost"></div></div>
         <div class="card tablewrap" id="tbCost"></div>
@@ -502,7 +502,7 @@ function stackH(el,rows,groups,{yfmt=nf}={}){
   let s=`<svg viewBox="0 0 ${W} ${h}">`;
   for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="${t===0?css('--text3'):css('--grid')}"/><text x="${X(t)}" y="${h-6}" text-anchor="middle">${yfmt(t)}</text>`;
   rows.forEach((r,i)=>{const y=m.t+i*(bh+gap);let x=0;s+=`<g class="b" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${bh+4}" fill="transparent"/><text x="${m.l-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:${css('--text')};font-weight:${r.bold?700:500}">${r.label}</text>`;
-    r.parts.forEach((v,j)=>{if(!(v>0))return;const x0=X(x),x1=X(x+v);s+=`<rect x="${x0}" y="${y}" width="${Math.max(0,x1-x0-2)}" height="${bh}" rx="2" fill="${groups[j].c}"/>`;x+=v});
+    r.parts.forEach((v,j)=>{if(!(v>0))return;const x0=X(x),x1=X(x+v);s+=`<rect x="${x0}" y="${y}" width="${Math.max(0,x1-x0-2)}" height="${bh}" rx="2" fill="${groups[j].c}"/>`;if(x1-x0>=34)s+=`<text x="${(x0+x1)/2-1}" y="${y+bh/2+4}" text-anchor="middle" style="fill:${txtOn(groups[j].c)};font-size:10.5px;font-weight:600;pointer-events:none">${yfmt(v)}</text>`;x+=v});
     s+=`<text x="${X(x)+6}" y="${y+bh/2+4}" style="fill:${css('--text')}">${yfmt(x)}</text></g>`});
   s+='</svg>';el.innerHTML=s;
   el.querySelectorAll('g.b').forEach(g=>{const r=rows[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${r.label}</b>`+groups.map((gr,j)=>`<div class="r"><span><span class="sw" style="background:${gr.c}"></span> ${gr.n}</span><span>${yfmt(r.parts[j])}</span></div>`).join('')+`<div class="r"><span><b>Total</b></span><span><b>${yfmt(r.parts.reduce((a,b)=>a+(b||0),0))}</b></span></div>`);g.onmouseleave=hideTip});
@@ -582,20 +582,45 @@ const CGR=[['Labores',['lab']],['Semilla y curasemilla',['sem','cur']],['Agroqu�
 function rCostos(c,cu,inZ){
   const xs=MB.filter(m=>m.camp===c&&m.cult===cu&&m.act==='Agricola'&&inZ(m));
   const by={};for(const m of xs){const o=by[m.emp]=by[m.emp]||{sup:0,tn:0,pc:0,alq:0,c:{}};o.sup+=m.sup;o.tn+=m.tn||0;o.pc+=(m.pcomp||0)*(m.tn||0);o.alq+=-(m.alq||0);for(const k of ['lab','sem','cur','her','ins','fun','fer','cos','var','seg','rie'])o.c[k]=(o.c[k]||0)-(m['c_'+k]||0)}
-  const U=state.costU;
-  const conv=(o,v)=>U==='ha'?v/o.sup:U==='tn'?(o.tn?v/o.tn:null):(o.pcv?v/o.sup/o.pcv:null);
-  const rows=Object.entries(by).filter(([e,o])=>o.sup).map(([e,o])=>{o.pcv=o.tn&&o.pc?o.pc/o.tn:null;const g=CGR.map(([n,ks])=>ks?ks.reduce((a,k)=>a+(o.c[k]||0),0):o.alq);const gd=g.slice(0,6).reduce((a,b)=>a+b,0);
-    return {e,o,sup:o.sup,rinde:o.tn/o.sup,pc:o.pcv,parts:g.map(v=>conv(o,v)),gd:conv(o,gd),tot:conv(o,gd+o.alq),pctP:o.pcv&&o.tn?(gd+o.alq)/o.tn/o.pcv:null,indif:o.pcv?(gd+o.alq)/o.sup/o.pcv:null,indifGD:o.pcv?gd/o.sup/o.pcv:null}}).sort((a,b)=>(a.tot??1e12)-(b.tot??1e12));
-  const f=U==='eq'?(v=>nf(v,2)):nf;const ul=U==='ha'?'U$/ha':U==='tn'?'U$/tn producida':'tn/ha a precio comparativo';
-  $('#tCost').textContent=`Costos de ${cu} ${c} por empresa (${ul})`;
-  const P=PAL();const groups=CGR.map((g,i)=>({n:g[0],c:i===6?css('--mid'):P[i]}));legend('#legCost',groups);
-  const avgRow=fn=>{const rr=rows.filter(r=>fn(r)!=null&&isFinite(fn(r)));if(!rr.length)return null;if(state.prom!=='pond')return mean(rr.map(fn));const w=r=>U==='tn'?r.o.tn:r.sup;const s=rr.reduce((a,r)=>a+w(r),0);return s?rr.reduce((a,r)=>a+fn(r)*w(r),0)/s:null};
-  const G={label:state.prom==='pond'?'Promedio ponderado':'Promedio empresas',bold:1,parts:CGR.map((_,j)=>avgRow(r=>r.parts[j]))};
-  stackH($('#chCost'),[...rows.filter(r=>r.tot!=null&&showE(r.e)).map(r=>({label:r.e,parts:r.parts})),G],groups,{yfmt:f});
-  $('#tbCost').innerHTML=`<table><thead><tr><th>Empresa (${ul})</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th><th>Precio comparativo (U$/tn)</th>${CGR.slice(0,6).map(g=>`<th>${g[0].replace(' (varios, seguros, riego)','').replace(' y curasemilla','')}</th>`).join('')}<th>Gastos directos</th><th>Alquiler</th><th>Costo total</th><th>Costo / precio</th><th>Rinde de indiferencia (tn/ha)</th></tr></thead><tbody>
-  ${rows.filter(r=>showE(r.e)).map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td><td>${r.pc?nf(r.pc):'–'}</td>${r.parts.slice(0,6).map(v=>`<td>${f(v)}</td>`).join('')}<td><b>${f(r.gd)}</b></td><td>${f(r.parts[6])}</td><td><b>${f(r.tot)}</b></td><td class="${r.pctP>1?'neg':''}">${r.pctP==null?'–':fmt0.format(r.pctP*100)+'%'}</td><td>${nf(r.indif,2)}</td></tr>`).join('')}
-  <tr class="tot"><td>${G.label}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avgRow(r=>r.rinde),2)}</td><td>${nf(avgRow(r=>r.pc))}</td>${G.parts.slice(0,6).map(v=>`<td>${f(v)}</td>`).join('')}<td>${f(avgRow(r=>r.gd))}</td><td>${f(G.parts[6])}</td><td>${f(avgRow(r=>r.tot))}</td><td>${(v=>v==null?'–':fmt0.format(v*100)+'%')(avgRow(r=>r.pctP))}</td><td>${nf(avgRow(r=>r.indif),2)}</td></tr></tbody></table>
-  <p class="note">Ordenado de menor a mayor costo total. U$/tn producida = costo / toneladas producidas. «tn/ha a precio comparativo» = costo por ha / precio neto comparativo: cuántas toneladas por hectárea hacen falta para pagar ese costo. «Costo / precio» = costo total por tonelada sobre el precio neto comparativo (más de 100% = el costo supera al precio). «Rinde de indiferencia» = costo total por ha / precio neto comparativo. Alquiler incluido en el costo total.</p>`;
+  const U=state.costU,G6=CGR.slice(0,6);
+  const rows=Object.entries(by).filter(([e,o])=>o.sup).map(([e,o])=>{const pc=o.tn&&o.pc?o.pc/o.tn:null;const g=G6.map(([n,ks])=>ks.reduce((a,k)=>a+(o.c[k]||0),0));const gd=g.reduce((a,b)=>a+b,0);
+    return {e,o,sup:o.sup,rinde:o.tn/o.sup,pc,gHa:g.map(v=>v/o.sup),gdHa:gd/o.sup,alqHa:o.alq/o.sup,
+      tnS:o.tn?gd/o.tn:null,tnC:o.tn?(gd+o.alq)/o.tn:null,pS:o.tn&&pc?gd/o.tn/pc:null,pC:o.tn&&pc?(gd+o.alq)/o.tn/pc:null,
+      eqHa:pc?g.map(v=>v/o.sup/pc):null,indif:pc?gd/o.sup/pc:null,indifC:pc?(gd+o.alq)/o.sup/pc:null}});
+  const avg=(fn,w=r=>r.sup)=>{const rr=rows.filter(r=>fn(r)!=null&&isFinite(fn(r)));if(!rr.length)return null;if(state.prom!=='pond')return mean(rr.map(fn));const s=rr.reduce((a,r)=>a+w(r),0);return s?rr.reduce((a,r)=>a+fn(r)*w(r),0)/s:null};
+  const gl=state.prom==='pond'?'Promedio ponderado':'Promedio empresas';
+  const P=PAL();const groups=G6.map((g,i)=>({n:g[0],c:P[i]}));
+  const vis=rows.filter(r=>showE(r.e));
+  if(U==='tn'){
+    $('#tCost').textContent=`Costo por tonelada producida de ${cu} ${c}, como % del precio neto comparativo`;
+    const cS=css('--s1'),cC=css('--s2');legend('#legCost',[{n:'Sin alquiler',c:cS},{n:'Con alquiler',c:cC}]);
+    const it=[...vis.filter(r=>r.pS!=null).sort((a,b)=>a.pC-b.pC),{e:gl,bold:1,pS:avg(r=>r.pS,r=>r.o.tn),pC:avg(r=>r.pC,r=>r.o.tn),tnS:avg(r=>r.tnS,r=>r.o.tn),tnC:avg(r=>r.tnC,r=>r.o.tn),pc:avg(r=>r.pc,r=>r.o.tn)}];
+    pairH($('#chCost'),it,cS,cC);
+  }else{
+    const eq=U==='eq';const f=eq?(v=>nf(v,2)):nf;const ul=eq?'tn/ha a precio comparativo':'U$/ha';
+    $('#tCost').textContent=`Costos directos de ${cu} ${c} por empresa (${ul}, sin alquiler)`;legend('#legCost',groups);
+    const part=r=>eq?r.eqHa:r.gHa;
+    const it=vis.filter(r=>part(r)).map(r=>({label:r.e,parts:part(r)})).sort((a,b)=>a.parts.reduce((x,y)=>x+y,0)-b.parts.reduce((x,y)=>x+y,0));
+    it.push({label:gl,bold:1,parts:G6.map((_,j)=>avg(r=>part(r)?part(r)[j]:null))});
+    stackH($('#chCost'),it,groups,{yfmt:f});
+  }
+  const fp=v=>v==null?'–':fmt0.format(v*100)+'%';
+  $('#tbCost').innerHTML=`<table><thead><tr><th>Empresa</th><th>Superficie (ha)</th><th>Rinde (tn/ha)</th>${G6.map(g=>`<th>${g[0].replace(' (varios, seguros, riego)','').replace(' y curasemilla','')} (U$/ha)</th>`).join('')}<th>Gastos directos (U$/ha)</th><th>Precio comparativo (U$/tn)</th><th>Costo/tn sin alquiler</th><th>% del precio</th><th>Costo/tn con alquiler</th><th>% del precio</th><th>Rinde de indiferencia sin / con alquiler (tn/ha)</th></tr></thead><tbody>
+  ${vis.sort((a,b)=>a.gdHa-b.gdHa).map(r=>`<tr><td><b>${r.e}</b></td><td>${nf(r.sup)}</td><td>${nf(r.rinde,2)}</td>${r.gHa.map(v=>`<td>${nf(v)}</td>`).join('')}<td><b>${nf(r.gdHa)}</b></td><td>${r.pc?nf(r.pc):'–'}</td><td>${nf(r.tnS)}</td><td class="${r.pS>1?'neg':''}">${fp(r.pS)}</td><td>${nf(r.tnC)}</td><td class="${r.pC>1?'neg':''}">${fp(r.pC)}</td><td>${nf(r.indif,2)} / ${nf(r.indifC,2)}</td></tr>`).join('')}
+  <tr class="tot"><td>${gl}</td><td>${nf(state.prom==='pond'?rows.reduce((a,r)=>a+r.sup,0):mean(rows.map(r=>r.sup)))}</td><td>${nf(avg(r=>r.rinde),2)}</td>${G6.map((_,j)=>`<td>${nf(avg(r=>r.gHa[j]))}</td>`).join('')}<td>${nf(avg(r=>r.gdHa))}</td><td>${nf(avg(r=>r.pc))}</td><td>${nf(avg(r=>r.tnS,r=>r.o.tn))}</td><td>${fp(avg(r=>r.pS,r=>r.o.tn))}</td><td>${nf(avg(r=>r.tnC,r=>r.o.tn))}</td><td>${fp(avg(r=>r.pC,r=>r.o.tn))}</td><td>${nf(avg(r=>r.indif),2)} / ${nf(avg(r=>r.indifC),2)}</td></tr></tbody></table>
+  <p class="note">Los gráficos de U$/ha y tn/ha no incluyen alquiler. Costo/tn = costo / toneladas producidas; «% del precio» = costo/tn sobre el precio neto comparativo (más de 100% = el costo por tonelada supera al precio). Rinde de indiferencia = costo por ha / precio comparativo.</p>`;
+}
+function pairH(el,items,cS,cC){
+  const W=Math.max(el.clientWidth||800,320),bh=13,gap=12,m={l:150,r:150,t:22,b:24},rowH=bh*2+2+gap,h=m.t+m.b+items.length*rowH;
+  if(!items.length){el.innerHTML='<p class="note">Sin datos para este cultivo y campaña.</p>';return}
+  const mx=Math.max(1.1,...items.map(r=>r.pC||0)),ticks=niceTicks(0,mx),hi=ticks[ticks.length-1],iw=W-m.l-m.r,X=v=>m.l+v/hi*iw;
+  let s=`<svg viewBox="0 0 ${W} ${h}">`;
+  for(const t of ticks)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="${css('--grid')}"/><text x="${X(t)}" y="${h-6}" text-anchor="middle">${fmt0.format(t*100)}%</text>`;
+  s+=`<line x1="${X(1)}" x2="${X(1)}" y1="${m.t-6}" y2="${h-m.b}" stroke="${css('--text2')}" stroke-width="2" stroke-dasharray="4 3"/><text x="${X(1)}" y="${m.t-10}" text-anchor="middle" style="fill:${css('--text2')}">100% = precio comparativo</text>`;
+  items.forEach((r,i)=>{const y=m.t+i*rowH;s+=`<g class="b" data-i="${i}"><rect x="0" y="${y-3}" width="${W}" height="${rowH-gap+6}" fill="transparent"/><text x="${m.l-8}" y="${y+bh+4}" text-anchor="end" style="fill:${css('--text')};font-weight:${r.bold?700:500}">${r.e}</text>`;
+    [[r.pS,r.tnS,cS],[r.pC,r.tnC,cC]].forEach(([p,t,c],k)=>{if(p==null)return;const yy=y+k*(bh+2);s+=`<rect x="${X(0)}" y="${yy}" width="${Math.max(1,X(p)-X(0))}" height="${bh}" rx="3" fill="${c}"/><text x="${X(p)+5}" y="${yy+bh-2}" style="fill:${css('--text')};font-size:11px">${fmt0.format(p*100)}% · ${nf(t)} U$/tn</text>`});s+='</g>'});
+  el.innerHTML=s+'</svg>';
+  el.querySelectorAll('g.b').forEach(g=>{const r=items[+g.dataset.i];g.onmousemove=ev=>showTip(ev,`<b>${r.e}</b><div class="r"><span><span class="sw" style="background:${cS}"></span> Sin alquiler</span><span>${nf(r.tnS)} U$/tn · ${fmt0.format((r.pS||0)*100)}%</span></div><div class="r"><span><span class="sw" style="background:${cC}"></span> Con alquiler</span><span>${nf(r.tnC)} U$/tn · ${fmt0.format((r.pC||0)*100)}%</span></div><div class="r"><span>Precio comparativo</span><span>${nf(r.pc)} U$/tn</span></div>`);g.onmouseleave=hideTip});
 }
 const legend=(el,items)=>{$(el).innerHTML=items.map(i=>`<span><span class="sw" style="background:${i.c}"></span>${i.n}</span>`).join('')};
 
