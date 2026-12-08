@@ -107,6 +107,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <a data-t="cultivos">Cultivos</a>
     <a data-t="patrimonial">Análisis patrimonial</a>
     <a data-t="empresa">Ficha de empresa</a>
+    <a data-t="consistencia">Consistencia</a>
   </nav>
 </header>
 <main>
@@ -296,6 +297,27 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
       <div class="card"><h3>¿A qué tipo de bien? (cambio entre inicio y cierre)</h3><p class="note" style="margin-top:0">A la derecha, a dónde fue la plata (activos que crecieron o deuda que se pagó). A la izquierda, de dónde salió (resultado, deuda nueva o activos que se achicaron).</p><div class="chart" id="chFon2"></div></div>
       <h3 style="margin-top:8px">Por empresa</h3>
       <div class="card tablewrap" id="tbFon"></div>
+    </section>
+  </div>
+
+  <!-- CONSISTENCIA -->
+  <div data-p="consistencia" class="hidden">
+    <section>
+      <h2 id="tCon">Consistencia de la información</h2>
+      <p class="lead">Compara el resultado final de la hoja Resumen (columna AJ) con el resultado que surge del balance en la hoja Patrimonial (BAII, beneficio antes de intereses e impuestos). Como el resultado final ya descontó intereses e impuesto a las ganancias y el BAII no, primero se le suman esos dos conceptos. Lo que queda es la diferencia <b>no explicada</b>.</p>
+      <div class="kpis" id="kpisCon"></div>
+      <div class="card" id="cmtCon"></div>
+      <div class="card tablewrap" id="tbCon"></div>
+    </section>
+    <section>
+      <h2>Diferencia no explicada por campaña</h2>
+      <p class="lead">Diferencia no explicada como % del resultado final de cada campaña. Verde: hasta 5%; amarillo: entre 5% y 15%; rojo: más de 15%.</p>
+      <div class="card tablewrap" id="tbConEvo"></div>
+    </section>
+    <section>
+      <h2>Control interno de la hoja Patrimonial</h2>
+      <p class="lead">El beneficio neto del cuadro de resultados debería ser igual a la variación del patrimonio neto (cierre menos inicio). Si no coinciden, hay algún movimiento del balance sin cargar o un aporte/retiro de capital no registrado.</p>
+      <div class="card tablewrap" id="tbConPat"></div>
     </section>
   </div>
 
@@ -708,10 +730,10 @@ function render(){
   document.querySelectorAll('[data-p]').forEach(d=>d.classList.toggle('hidden',d.dataset.p!==state.tab));
   $('#lCamp').classList.toggle('hidden',['evolucion','empresa'].includes(state.tab));
   $('#lEmp').classList.toggle('hidden',state.tab!=='empresa');
-  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial'].includes(state.tab));
+  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia'].includes(state.tab));
   {const P=state.tab==='patrimonial',b=$('#fProm').querySelectorAll('button');b[0].textContent=P?'Mediana':'Simple';b[1].textContent=P?'Consolidado':'Ponderado por ha';$('#fProm').previousSibling.textContent=P?'Grupo como':'Promedio del grupo'}
   if(!R.length)return;
-  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial})[state.tab]();
+  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial,consistencia:rConsistencia})[state.tab]();
 }
 
 /* ---------- Análisis patrimonial ---------- */
@@ -957,6 +979,41 @@ function rComercial(){
   const ee=[...new Set(EXI.map(x=>x.emp))].map(e=>{const v=ce.map(k=>EXI.find(x=>x.emp===e&&x.camp===k));const hs=v.filter(x=>x&&x.ha!=null);return {e,v,avg:mean(hs.map(x=>x.ha)),up:hs.filter(x=>x.res>0).length,n:hs.length}}).sort((a,b)=>(b.avg??-1e9)-(a.avg??-1e9));
   for(const o of ee)w+=`<tr><td>${o.e}</td>${o.v.map(x=>`<td class="hm ${x&&x.ha!=null?(x.ha>=30?'q1':x.ha>0?'q2':x.ha>-30?'q3':'q4'):''}" title="${x?`Venta U$ ${nf(x.venta)} · valor de cierre U$ ${nf(x.costo)} · resultado U$ ${nf(x.res)} · ${nf(x.has)} ha`:''}">${x&&x.ha!=null?nf(x.ha):'·'}</td>`).join('')}<td><b>${nf(o.avg)}</b></td><td>${o.up} de ${o.n}</td></tr>`;
   $('#tbComExi').innerHTML=w+'</tbody></table><p class="note">Valores en U$ por hectárea de existencias (columna U$/ha de la hoja). Pasá el mouse para ver venta, valor de cierre y resultado.</p>';
+}
+/* ---------- Consistencia de la información ---------- */
+const CON_POS=[['ten','Resultado por tenencia de hacienda'],['conv','Conversión moneda extranjera'],['com','Comercialización granos'],['rec','Recupero alquiler'],['otr','Otros resultados'],['oai','Otras actividades intermedias']];
+function conRow(e,c){const r=rowOf(e,c),b=patFlow(e,c,'baii');if(!r||r.rf==null||b==null)return null;
+  const ig=r.ig?-r.ig:0,it=r.int?-r.int:0,adj=r.rf+ig+it,ne=b-adj;
+  let pista=null;if(Math.abs(ne)>Math.max(1000,Math.abs(r.rf)*.05)){for(const [k,l] of CON_POS){const v=r[k];if(v==null||!v)continue;for(const s of [1,-1]){const q=Math.abs(ne-s*v)/Math.abs(ne);if(q<.15&&(!pista||q<pista.q))pista={l,v,q}}}}
+  return {e,rf:r.rf,ig,it,adj,b,ne,pct:r.rf?ne/Math.abs(r.rf):null,pista,r}}
+const conCls=p=>p==null?'':Math.abs(p)<=.05?'ok':Math.abs(p)<=.15?'mid':'bad';
+const conBg={ok:'#d7efd9',mid:'#fbe7a6',bad:'#f6c3b5'};
+function rConsistencia(){
+  const c=state.camp,rows=EMPS.map(e=>conRow(e,c)).filter(Boolean).sort((a,b)=>Math.abs(b.ne)-Math.abs(a.ne));
+  $('#tCon').textContent=`Consistencia de la información · ${c}`;
+  const n=k=>rows.filter(r=>conCls(r.pct)===k).length,sum=k=>rows.reduce((a,r)=>a+r[k],0);
+  const card=(l,v,d='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $('#kpisCon').innerHTML=rows.length?card('Empresas comparadas',rows.length,'con resultado final y BAII cargados')+card('Diferencia hasta 5%',n('ok'),'consistentes')+card('Diferencia entre 5% y 15%',n('mid'),'revisar')+card('Diferencia mayor a 15%',n('bad'),'inconsistentes')+card('Diferencia no explicada del grupo',`U$ ${shortM(sum('ne'))}`,`${pf(sum('ne')/Math.abs(sum('rf')))} del resultado final`):'<p class="note">No hay empresas con resultado final y BAII cargados en esta campaña.</p>';
+  const L=[];const bad=rows.filter(r=>conCls(r.pct)==='bad');
+  if(rows.length)L.push(bad.length?`Con diferencia no explicada mayor al 15% del resultado final: ${bad.map(r=>`<b>${r.e}</b> (U$ ${shortM(r.ne)}, ${pf(r.pct)})`).join(', ')}.`:'Ninguna empresa tiene diferencias no explicadas mayores al 15%.');
+  const pis=rows.filter(r=>r.pista);if(pis.length)L.push(`Posibles causas (la diferencia se parece a un rubro del Resumen que quizás no está en el balance): ${pis.map(r=>`${r.e} → ${r.pista.l.toLowerCase()} (U$ ${shortM(r.pista.v)})`).join('; ')}.`);
+  const pos=rows.filter(r=>r.ne>0&&conCls(r.pct)!=='ok').length,neg=rows.filter(r=>r.ne<0&&conCls(r.pct)!=='ok').length;if(pos+neg)L.push(`En ${neg} empresa${neg===1?'':'s'} el balance muestra menos resultado que el Resumen (resultado económico que no se ve en el patrimonio) y en ${pos} muestra más (el patrimonio creció más de lo que explica el resultado).`);
+  $('#cmtCon').innerHTML=L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+  let t=`<table><thead><tr><th>Empresa</th><th>Resultado final (Resumen)</th><th>+ Impuesto a las ganancias</th><th>+ Intereses</th><th>= Resultado antes de intereses e impuestos</th><th>BAII (Patrimonial)</th><th>Diferencia no explicada</th><th>% del resultado final</th>${CON_POS.map(x=>`<th style="color:var(--text3)">${x[1]}</th>`).join('')}<th style="text-align:left">Posible causa</th></tr></thead><tbody>`;
+  const cell=v=>`<td class="${v<0?'neg':''}">${v==null?'–':shortM(v)}</td>`;
+  for(const r of rows){const k=conCls(r.pct);t+=`<tr><td><b>${r.e}</b></td>${cell(r.rf)}${cell(r.ig)}${cell(r.it)}<td><b>${shortM(r.adj)}</b></td><td><b>${shortM(r.b)}</b></td><td style="background:${conBg[k]||''};color:#191919"><b>${shortM(r.ne)}</b></td><td style="background:${conBg[k]||''};color:#191919">${pf(r.pct)}</td>${CON_POS.map(([q])=>`<td style="color:var(--text3)">${r.r[q]?shortM(r.r[q]):'–'}</td>`).join('')}<td style="text-align:left">${r.pista?r.pista.l:'–'}</td></tr>`}
+  if(rows.length)t+=`<tr class="tot"><td>Grupo</td>${cell(sum('rf'))}${cell(sum('ig'))}${cell(sum('it'))}<td>${shortM(sum('adj'))}</td><td>${shortM(sum('b'))}</td><td>${shortM(sum('ne'))}</td><td>${pf(sum('ne')/Math.abs(sum('rf')))}</td>${CON_POS.map(()=>'<td></td>').join('')}<td></td></tr>`;
+  $('#tbCon').innerHTML=t+`</tbody></table><p class="note">Diferencia no explicada = BAII − (resultado final + impuesto a las ganancias + intereses). Positiva: el balance muestra más resultado que el Resumen; negativa: menos. En gris, rubros del Resumen que suelen explicar diferencias si no se reflejaron en el balance. «Posible causa» se marca cuando la diferencia se parece (±15%) a uno de esos rubros.</p>`;
+  /* evolución */
+  const cs=CAMPS.filter(cc=>EMPS.some(e=>conRow(e,cc)));
+  let u=`<table><thead><tr><th>Empresa</th>${cs.map(cc=>`<th style="text-align:center">${cc.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}</tr></thead><tbody>`;
+  for(const e of EMPS){const v=cs.map(cc=>conRow(e,cc));if(v.every(x=>!x))continue;u+=`<tr><td>${e}</td>${v.map(x=>x?`<td style="text-align:center;background:${conBg[conCls(x.pct)]};color:#191919" title="Resultado final U$ ${nf(x.rf)} · BAII U$ ${nf(x.b)} · no explicada U$ ${nf(x.ne)}">${pf(x.pct)}</td>`:'<td style="text-align:center;color:var(--text3)">·</td>').join('')}</tr>`}
+  $('#tbConEvo').innerHTML=u+'</tbody></table>';
+  /* control patrimonial */
+  let w=`<table><thead><tr><th>Empresa</th><th>PN inicio</th><th>PN cierre</th><th>Variación del PN</th><th>Beneficio neto (cuadro)</th><th>Diferencia</th></tr></thead><tbody>`;
+  for(const e of patEmps(c)){const i=patSums(e,c,'i'),f=patSums(e,c,'f'),bn=patFlow(e,c,'b. neto');if(!i||!f||bn==null)continue;const d=f.PN-i.PN,df=bn-d,k=Math.abs(df)<=Math.max(1000,Math.abs(d)*.01)?'ok':Math.abs(df)<=Math.abs(d)*.1?'mid':'bad';
+    w+=`<tr><td>${e}</td><td>${shortM(i.PN)}</td><td>${shortM(f.PN)}</td>${cell(d)}${cell(bn)}<td style="background:${conBg[k]};color:#191919">${k==='ok'?'coincide':shortM(df)}</td></tr>`}
+  $('#tbConPat').innerHTML=w+'</tbody></table>';
 }
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
