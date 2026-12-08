@@ -304,7 +304,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
   <div data-p="consistencia" class="hidden">
     <section>
       <h2 id="tCon">Consistencia de la información</h2>
-      <p class="lead">Compara el resultado final de la hoja Resumen (columna AJ, «Resultado Final (US Tot)») con el beneficio neto del cuadro de resultados de la hoja Patrimonial («B. Neto»). Si la información es consistente, los dos deberían dar lo mismo; la diferencia entre ambos es lo <b>no explicado</b>.</p>
+      <p class="lead">Compara el resultado final de la hoja Resumen (columna AJ, «Resultado Final (US Tot)») con el beneficio neto del cuadro de resultados de la hoja Patrimonial («B. Neto») más los retiros / dividendos, que el B. Neto tiene descontados. Si la información es consistente, los dos deberían dar lo mismo; la diferencia entre ambos es lo <b>no explicado</b>.</p>
       <div class="kpis" id="kpisCon"></div>
       <div class="card" id="cmtCon"></div>
       <div class="card tablewrap" id="tbCon"></div>
@@ -981,11 +981,11 @@ function rComercial(){
   $('#tbComExi').innerHTML=w+'</tbody></table><p class="note">Valores en U$ por hectárea de existencias (columna U$/ha de la hoja). Pasá el mouse para ver venta, valor de cierre y resultado.</p>';
 }
 /* ---------- Consistencia de la información ---------- */
-const CON_POS=[['div','Retiros / dividendos (Patrimonial)'],['ten','Resultado por tenencia de hacienda'],['conv','Conversión moneda extranjera'],['com','Comercialización granos'],['rec','Recupero alquiler'],['otr','Otros resultados'],['oai','Otras actividades intermedias']];
+const CON_POS=[['ten','Resultado por tenencia de hacienda'],['conv','Conversión moneda extranjera'],['com','Comercialización granos'],['rec','Recupero alquiler'],['otr','Otros resultados'],['oai','Otras actividades intermedias']];
 function conRow(e,c){const r=rowOf(e,c),b=patFlow(e,c,'b. neto');if(!r||r.rf==null||b==null)return null;
-  const div=patFlow(e,c,'dividendos')||0,ne=b-r.rf,adj=r.rf;const src={...r,div:-Math.abs(div)};
+  const div=Math.abs(patFlow(e,c,'dividendos')||0),bn=b,adj=bn+div,ne=adj-r.rf;const src={...r};
   let pista=null;if(Math.abs(ne)>Math.max(1000,Math.abs(r.rf)*.05)){for(const [k,l] of CON_POS){const v=src[k];if(v==null||!v)continue;for(const s of [1,-1]){const q=Math.abs(ne-s*v)/Math.abs(ne);if(q<.15&&(!pista||q<pista.q))pista={l,v,q}}}}
-  return {e,rf:r.rf,adj,b,ne,div,pct:r.rf?ne/Math.abs(r.rf):null,pista,r:src}}
+  return {e,rf:r.rf,adj,b:bn,ne,div,pct:r.rf?ne/Math.abs(r.rf):null,pista,r:src}}
 const conCls=p=>p==null?'':Math.abs(p)<=.05?'ok':Math.abs(p)<=.15?'mid':'bad';
 const conBg={ok:'#d7efd9',mid:'#fbe7a6',bad:'#f6c3b5'};
 function rConsistencia(){
@@ -993,21 +993,21 @@ function rConsistencia(){
   $('#tCon').textContent=`Consistencia de la información · ${c}`;
   const n=k=>rows.filter(r=>conCls(r.pct)===k).length,sum=k=>rows.reduce((a,r)=>a+r[k],0);
   const card=(l,v,d='')=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  $('#kpisCon').innerHTML=rows.length?card('Empresas comparadas',rows.length,'con resultado final y beneficio neto cargados')+card('Diferencia hasta 5%',n('ok'),'consistentes')+card('Diferencia entre 5% y 15%',n('mid'),'revisar')+card('Diferencia mayor a 15%',n('bad'),'inconsistentes')+card('Diferencia no explicada del grupo',`U$ ${shortM(sum('ne'))}`,`${pf(sum('ne')/Math.abs(sum('rf')))} del resultado final`):'<p class="note">No hay empresas con resultado final y beneficio neto cargados en esta campaña.</p>';
+  $('#kpisCon').innerHTML=rows.length?card('Empresas comparadas',rows.length,'con resultado final y B. Neto cargados')+card('Diferencia hasta 5%',n('ok'),'consistentes')+card('Diferencia entre 5% y 15%',n('mid'),'revisar')+card('Diferencia mayor a 15%',n('bad'),'inconsistentes')+card('Diferencia no explicada del grupo',`U$ ${shortM(sum('ne'))}`,`${pf(sum('ne')/Math.abs(sum('rf')))} del resultado final`):'<p class="note">No hay empresas con resultado final y beneficio neto cargados en esta campaña.</p>';
   const L=[];const bad=rows.filter(r=>conCls(r.pct)==='bad');
   if(rows.length)L.push(bad.length?`Con diferencia no explicada mayor al 15% del resultado final: ${bad.map(r=>`<b>${r.e}</b> (U$ ${shortM(r.ne)}, ${pf(r.pct)})`).join(', ')}.`:'Ninguna empresa tiene diferencias no explicadas mayores al 15%.');
   const pis=rows.filter(r=>r.pista);if(pis.length)L.push(`Posibles causas (la diferencia se parece a un rubro que quizás está en una hoja y no en la otra): ${pis.map(r=>`${r.e} → ${r.pista.l.toLowerCase()} (U$ ${shortM(r.pista.v)})`).join('; ')}.`);
   const pos=rows.filter(r=>r.ne>0&&conCls(r.pct)!=='ok').length,neg=rows.filter(r=>r.ne<0&&conCls(r.pct)!=='ok').length;if(pos+neg)L.push(`En ${neg} empresa${neg===1?'':'s'} el balance muestra menos resultado que el Resumen (resultado económico que no se ve en el patrimonio) y en ${pos} muestra más (el patrimonio creció más de lo que explica el resultado).`);
   $('#cmtCon').innerHTML=L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
-  let t=`<table><thead><tr><th>Empresa</th><th>Resultado final (Resumen)</th><th>Beneficio neto (Patrimonial)</th><th>Diferencia no explicada</th><th>% del resultado final</th>${CON_POS.map(x=>`<th style="color:var(--text3)">${x[1]}</th>`).join('')}<th style="text-align:left">Posible causa</th></tr></thead><tbody>`;
+  let t=`<table><thead><tr><th>Empresa</th><th>Resultado final (Resumen)</th><th>B. Neto (Patrimonial)</th><th>+ Dividendos</th><th>= Resultado patrimonial</th><th>Diferencia no explicada</th><th>% del resultado final</th>${CON_POS.map(x=>`<th style="color:var(--text3)">${x[1]}</th>`).join('')}<th style="text-align:left">Posible causa</th></tr></thead><tbody>`;
   const cell=v=>`<td class="${v<0?'neg':''}">${v==null?'–':shortM(v)}</td>`;
-  for(const r of rows){const k=conCls(r.pct);t+=`<tr><td><b>${r.e}</b></td><td><b>${nf(r.rf)}</b></td><td><b>${nf(r.b)}</b></td><td style="background:${conBg[k]||''};color:#191919"><b>${nf(r.ne)}</b></td><td style="background:${conBg[k]||''};color:#191919">${pf(r.pct)}</td>${CON_POS.map(([q])=>`<td style="color:var(--text3)">${r.r[q]?shortM(r.r[q]):'–'}</td>`).join('')}<td style="text-align:left">${r.pista?r.pista.l:'–'}</td></tr>`}
-  if(rows.length)t+=`<tr class="tot"><td>Grupo</td><td>${nf(sum('rf'))}</td><td>${nf(sum('b'))}</td><td>${shortM(sum('ne'))}</td><td>${pf(sum('ne')/Math.abs(sum('rf')))}</td>${CON_POS.map(()=>'<td></td>').join('')}<td></td></tr>`;
-  $('#tbCon').innerHTML=t+`</tbody></table><p class="note">Diferencia no explicada = beneficio neto (Patrimonial) − resultado final (Resumen). Positiva: el balance muestra más resultado que el Resumen; negativa: menos. En gris, rubros que suelen explicar diferencias cuando están en una hoja y no en la otra (los retiros salen de Patrimonial; el resto, de Resumen). «Posible causa» se marca cuando la diferencia se parece (±15%) a uno de esos rubros.</p>`;
+  for(const r of rows){const k=conCls(r.pct);t+=`<tr><td><b>${r.e}</b></td><td><b>${nf(r.rf)}</b></td><td>${nf(r.b)}</td><td>${r.div?nf(r.div):'–'}</td><td><b>${nf(r.adj)}</b></td><td style="background:${conBg[k]||''};color:#191919"><b>${nf(r.ne)}</b></td><td style="background:${conBg[k]||''};color:#191919">${pf(r.pct)}</td>${CON_POS.map(([q])=>`<td style="color:var(--text3)">${r.r[q]?shortM(r.r[q]):'–'}</td>`).join('')}<td style="text-align:left">${r.pista?r.pista.l:'–'}</td></tr>`}
+  if(rows.length)t+=`<tr class="tot"><td>Grupo</td><td>${nf(sum('rf'))}</td><td>${nf(sum('b'))}</td><td>${nf(sum('div'))}</td><td>${nf(sum('adj'))}</td><td>${shortM(sum('ne'))}</td><td>${pf(sum('ne')/Math.abs(sum('rf')))}</td>${CON_POS.map(()=>'<td></td>').join('')}<td></td></tr>`;
+  $('#tbCon').innerHTML=t+`</tbody></table><p class="note">Diferencia no explicada = (B. Neto + dividendos de Patrimonial) − resultado final (Resumen). Positiva: el balance muestra más resultado que el Resumen; negativa: menos. En gris, rubros que suelen explicar diferencias cuando están en una hoja y no en la otra (todos de Resumen). «Posible causa» se marca cuando la diferencia se parece (±15%) a uno de esos rubros.</p>`;
   /* evolución */
   const cs=CAMPS.filter(cc=>EMPS.some(e=>conRow(e,cc)));
   let u=`<table><thead><tr><th>Empresa</th>${cs.map(cc=>`<th style="text-align:center">${cc.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}</tr></thead><tbody>`;
-  for(const e of EMPS){const v=cs.map(cc=>conRow(e,cc));if(v.every(x=>!x))continue;u+=`<tr><td>${e}</td>${v.map(x=>x?`<td style="text-align:center;background:${conBg[conCls(x.pct)]};color:#191919" title="Resultado final U$ ${nf(x.rf)} · beneficio neto U$ ${nf(x.b)} · no explicada U$ ${nf(x.ne)}">${pf(x.pct)}</td>`:'<td style="text-align:center;color:var(--text3)">·</td>').join('')}</tr>`}
+  for(const e of EMPS){const v=cs.map(cc=>conRow(e,cc));if(v.every(x=>!x))continue;u+=`<tr><td>${e}</td>${v.map(x=>x?`<td style="text-align:center;background:${conBg[conCls(x.pct)]};color:#191919" title="Resultado final U$ ${nf(x.rf)} · B. Neto + dividendos U$ ${nf(x.adj)} · no explicada U$ ${nf(x.ne)}">${pf(x.pct)}</td>`:'<td style="text-align:center;color:var(--text3)">·</td>').join('')}</tr>`}
   $('#tbConEvo').innerHTML=u+'</tbody></table>';
   /* control patrimonial */
   let w=`<table><thead><tr><th>Empresa</th><th>PN inicio</th><th>PN cierre</th><th>Variación del PN</th><th>Beneficio neto (cuadro)</th><th>Diferencia</th></tr></thead><tbody>`;
