@@ -2,13 +2,18 @@
 
 Página web (GitHub Pages) que lee en vivo la planilla consolidada **Gestiones** (solo lectura) y muestra:
 
-1. **Panorama**: resultados del grupo en la campaña (margen bruto, margen neto, resultado de gestión, resultado final) y evolución del 25% superior, el promedio y el 25% inferior.
+1. **General**: resultados del grupo en la campaña (margen bruto, margen neto, resultado de gestión, resultado final) y evolución del 25% superior, el promedio y el 25% inferior.
 2. **Ranking por campaña**: empresas ordenadas por el indicador elegido y cuadro de resultados completo (cascada desde ingreso neto hasta resultado final).
 3. **Evolución por empresa**: mapa de calor empresa × campaña coloreado por cuartil, con consistencia (veces en el 25% superior / inferior) y comparación de hasta 4 empresas.
 4. **Análisis comercial**: precio neto de producción contra el precio neto comparativo por empresa, campaña y cultivo, venta de existencias de la campaña anterior y ranking de quién vende mejor.
 5. **Cultivos**: por cultivo y campaña, rinde, precio, ingreso, gastos directos, alquiler y margen bruto por empresa.
-6. **Análisis patrimonial**: liquidez, prueba ácida, estructura, endeudamiento, exposición en dólares, rentabilidad, composición del balance y origen y aplicación de fondos (hoja Patrimonial).
-7. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
+6. **Indirectos**: estructura, gerenciamiento y administración en U$/ha agrícola o % de la facturación, total y por rubro (hoja Geren-admin-estr).
+7. **Ganadería**: resultado ganadero por ha ganadera, gastos por rubro y composición del rodeo al inicio y cierre de la campaña (hojas Ganaderia y Hacienda).
+8. **Maquinaria**: ingresos por labores (propias y a terceros) contra gastos del equipo por rubro (hoja Act inter).
+9. **Ganancias**: impuesto a las ganancias sobre el resultado antes de impuestos, por campaña y acumulado.
+10. **Análisis patrimonial**: liquidez, prueba ácida, estructura, endeudamiento, exposición en dólares, rentabilidad, composición del balance y origen y aplicación de fondos (hoja Patrimonial).
+11. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
+12. **Consistencia**: resultado final de la gestión contra el beneficio neto del patrimonial más dividendos.
 
 Filtros generales: indicador, U$/ha o U$ total, promedio simple (cada empresa pesa igual) o ponderado por hectáreas.
 

@@ -105,6 +105,10 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <a data-t="evolucion">Evolución por empresa</a>
     <a data-t="comercial">Análisis comercial</a>
     <a data-t="cultivos">Cultivos</a>
+    <a data-t="indirectos">Indirectos</a>
+    <a data-t="ganaderia">Ganadería</a>
+    <a data-t="maquinaria">Maquinaria</a>
+    <a data-t="ganancias">Ganancias</a>
     <a data-t="patrimonial">Análisis patrimonial</a>
     <a data-t="empresa">Ficha de empresa</a>
     <a data-t="consistencia">Consistencia</a>
@@ -321,6 +325,80 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
   </div>
 
+  <!-- INDIRECTOS -->
+  <div data-p="indirectos" class="hidden">
+    <section>
+      <h2 id="tInd">Gastos indirectos</h2>
+      <p class="lead">Estructura de campo, gerenciamiento y administración (hoja «Geren-admin-estr»). Se miden de dos formas: dólares por hectárea agrícola y porcentaje sobre la facturación.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Medir en<span class="seg" id="fIndU"><button data-v="ha" aria-pressed="true">U$/ha agrícola</button><button data-v="pct">% de la facturación</button></span></label></div>
+      <div class="kpis" id="kpisInd"></div>
+      <div class="card" id="cmtInd"></div>
+      <div class="card"><h3 id="tIndRk">Total de indirectos por empresa</h3><div class="legend" id="legInd"></div><div class="chart" id="chInd"></div></div>
+      <div class="card tablewrap" id="tbInd"></div>
+    </section>
+    <section>
+      <h2 id="tIndRub">Por rubro</h2>
+      <p class="lead">Los tres conceptos juntos, abiertos por rubro (personal, vehículos, impuestos, asesoramiento, etc.). Azul: por debajo de la mediana del grupo; naranja: por encima.</p>
+      <div class="filters" style="position:static;border:0;padding:0 0 12px;margin:0"><label>Concepto<select id="fIndA"><option value="todos">Los tres juntos</option><option>Estructura campo</option><option>Gerenciamiento</option><option>Administracion</option></select></label></div>
+      <div class="card tablewrap" id="tbIndRub"></div>
+    </section>
+    <section>
+      <h2>Evolución del total de indirectos</h2>
+      <div class="card tablewrap" id="tbIndEvo"></div>
+    </section>
+  </div>
+
+  <!-- GANADERIA -->
+  <div data-p="ganaderia" class="hidden">
+    <section>
+      <h2 id="tGan">Ganadería · resultado</h2>
+      <p class="lead">Resultado de la actividad ganadera por empresa (hoja «Ganaderia»): ingreso neto (ventas, gastos de comercialización, compras y diferencia de inventario) menos los gastos directos, por hectárea ganadera.</p>
+      <div class="kpis" id="kpisGan"></div>
+      <div class="card" id="cmtGan"></div>
+      <div class="grid2">
+        <div class="card"><h3>Margen ganadero (U$/ha ganadera)</h3><div class="chart" id="chGan"></div></div>
+        <div class="card"><h3>En qué se gasta (% de los gastos directos)</h3><div class="legend" id="legGanG"></div><div class="chart" id="chGanG"></div></div>
+      </div>
+      <div class="card tablewrap" id="tbGan"></div>
+    </section>
+    <section>
+      <h2 id="tHac">Ganadería · composición del rodeo</h2>
+      <p class="lead">Existencias de hacienda al inicio y al cierre de la campaña (hoja «Hacienda», al 1/7 de cada año), agrupadas por categoría.</p>
+      <div class="card"><h3>Composición del rodeo al cierre (% de las cabezas)</h3><div class="legend" id="legHac"></div><div class="chart" id="chHac"></div></div>
+      <div class="card tablewrap" id="tbHac"></div>
+    </section>
+  </div>
+
+  <!-- MAQUINARIA -->
+  <div data-p="maquinaria" class="hidden">
+    <section>
+      <h2 id="tMaq">Actividades intermedias · maquinaria</h2>
+      <p class="lead">Equipo de maquinaria propio (hoja «Act inter»): lo que factura por labores, propias y a terceros, contra lo que cuesta mantenerlo, por rubro. Por hectárea agrícola para comparar empresas de distinto tamaño.</p>
+      <div class="kpis" id="kpisMaq"></div>
+      <div class="card" id="cmtMaq"></div>
+      <div class="grid2">
+        <div class="card"><h3>Ingresos y gastos (U$/ha agrícola)</h3><div class="legend" id="legMaq"></div><div class="chart" id="chMaq"></div></div>
+        <div class="card"><h3>Gastos por rubro (U$/ha agrícola)</h3><div class="legend" id="legMaqG"></div><div class="chart" id="chMaqG"></div></div>
+      </div>
+      <div class="card tablewrap" id="tbMaq"></div>
+    </section>
+  </div>
+
+  <!-- GANANCIAS -->
+  <div data-p="ganancias" class="hidden">
+    <section>
+      <h2 id="tIg">Impuesto a las ganancias</h2>
+      <p class="lead">Cuánto se lleva el impuesto a las ganancias del resultado antes de impuestos (hoja Resumen). Se mira la campaña y el acumulado de todas las campañas, porque un año con quebranto y otro con ganancia se compensan en el tiempo.</p>
+      <div class="kpis" id="kpisIg"></div>
+      <div class="card" id="cmtIg"></div>
+      <div class="grid2">
+        <div class="card"><h3 id="tIgC">Tasa de la campaña</h3><div class="chart" id="chIgC"></div></div>
+        <div class="card"><h3>Tasa acumulada de todas las campañas</h3><div class="chart" id="chIgA"></div></div>
+      </div>
+      <div class="card tablewrap" id="tbIg"></div>
+    </section>
+  </div>
+
   <!-- EMPRESA -->
   <div data-p="empresa" class="hidden">
     <section>
@@ -410,15 +488,21 @@ let R=[];    // Resumen: {emp,zona,camp,act,sup,...items}
 let MB=[];   // MB y MN: filas por cultivo
 let PAT=[];  // Patrimonial: filas crudas
 let EXI=[];  // comercial existencias
+let GER=[],GAN=[],HAC=[],ACT=[];  // indirectos, ganadería, hacienda, act. intermedias
 let CAMPS=[],EMPS=[];
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo'};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo',indU:'ha',indA:'todos'};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
 async function load(){
   $('#status').textContent='Cargando datos…';$('#err').style.display='none';
   try{
-    const [res,mb,pat,exi]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null),csv(CFG.exi||'707284321').catch(()=>null)]);
+    const [res,mb,pat,exi,ger,gan,hac,act]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null),csv(CFG.exi||'707284321').catch(()=>null),csv('1786228840').catch(()=>null),csv('251823015').catch(()=>null),csv('903355593').catch(()=>null),csv('570494048').catch(()=>null)]);
+    const tab=(t,f)=>{const out=[];if(!t||!t.length)return out;const H=t[0].map(key),q=n=>H.indexOf(n);for(const x of t.slice(1)){const o=f(x,q);if(o)out.push(o)}return out};
+    GER=tab(ger,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),camp=norm(x[q('campaña')]);if(!emp||!camp)return null;return {emp,camp,area:normArea(x[q('area')]),rub:cap(x[q('rubro')])||'Sin rubro',u:num(x[q('u$')]),sup:num(x[q('sup agricola')]),fac:num(x[q('fact real')])}});
+    GAN=tab(gan,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),camp=norm(x[q('campaña')]);if(!emp||!camp)return null;return {emp,camp,ig:key(x[q('ingreso/gasto')]),rub:norm(x[q('rubro')]),tipo:norm(x[q('tipo de actividad')]).toUpperCase(),m:num(x[q('monto')])}});
+    HAC=tab(hac,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),f=norm(x[q('fecha')]);const m=/(\d{4})\s*$/.exec(f);if(!emp||!m)return null;return {emp,y:+m[1],cat:norm(x[q('categoría')]),cab:num(x[q('cab.')]),tot:num(x[q('$ total')])}});
+    ACT=tab(act,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),camp=norm(x[q('campaña')]);if(!emp||!camp)return null;return {emp,camp,act:norm(x[q('actividad')]),ig:key(x[q('ingreso/gasto')]),rub:cap(x[q('rubro')]),det:norm(x[q('detalle')]),u:num(x[q('u$ total')])}});
     EXI=[];if(exi&&exi.length){const H=exi[0].map(key),q=n=>H.indexOf(n);for(const x of exi.slice(1)){const emp=norm(x[q('empresa')]).toUpperCase();let k=norm(x[q('existencias')]);const m=/^(\d{4})-(\d{2,4})$/.exec(k);if(!emp||!m)continue;k=m[1]+'-'+(m[2].length===2?m[1].slice(0,2)+m[2]:m[2]);
       EXI.push({emp,camp:k,venta:num(x[q('venta')]),costo:num(x[q('costo')]),res:num(x[q('resultado')]),has:num(x[q('has')]),ha:num(x[q('u$/ha')])})}}
     /* Resumen */
@@ -431,6 +515,7 @@ async function load(){
       const emp=norm(x[iE]).toUpperCase(),camp=norm(x[iC]),act=cap(x[iA]);if(!emp||!camp||!act)continue;
       const o={emp,camp,act,zona:norm(x[iZ]),status:norm(x[iSt]),sup:num(x[iS])};
       for(const it of ITEMS){const i=ix(it.h);o[it.k]=i>=0?num(x[i]):null}
+      {const i=ix('res final ant ganancias');o.rag=i>=0?num(x[i]):null}
       if(o.otr==null){const s=otrosIdx.map(i=>num(x[i])).filter(v=>v!=null);if(s.length)o.otr=s.reduce((a,b)=>a+b,0)}
       o.tiene=o.in!=null||o.mn!=null||o.rg!=null;
       R.push(o);
@@ -487,7 +572,7 @@ function grupo(rows,k,uni=state.uni,prom=state.prom){
 }
 const promLabel=(k=state.ind)=>state.uni==='tot'&&state.prom==='pond'&&!(IT[k]&&IT[k].pct)?'Suma del grupo':'Promedio grupo';
 const uniLabel=(k=state.ind)=>IT[k]&&IT[k].pct?'%':state.uni==='ha'?'U$/ha':state.uni==='pct'?'% del ingreso neto':'U$';
-const pf=v=>v==null||!isFinite(v)?'–':(v*100).toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+'%';
+const pf=v=>v==null||!isFinite(v)?'–':(Math.abs(v)<5e-4?0:v*100).toLocaleString('es-AR',{maximumFractionDigits:1,minimumFractionDigits:1})+'%';
 const isPct=(k,uni=state.uni)=>(IT[k]&&IT[k].pct)||(uni==='pct'&&k!=='sup');
 const fv=(v,k=state.ind)=>isPct(k)?pf(v):state.uni==='ha'?nf(v):shortM(v);
 const rUni=()=>state.uni==='pct'?'pct':'ha';
@@ -530,7 +615,7 @@ function seg(id,prop){$(id).onclick=e=>{const b=e.target.closest('button');if(!b
 seg('#fUni','uni');seg('#fBaseG','baseG');seg('#fMtz','mtz');
 $('#fPie').onchange=e=>{state.pie=e.target.value;render()};
 $('#fCmtC').onchange=e=>{state.cmtC=e.target.value;render()};seg('#fSub','sub');seg('#fCostU','costU');
-$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');seg('#fPatM','patM');$('#fPatI').onchange=e=>{state.patI=e.target.value;render()};$('#fPatE').onchange=e=>{state.patE=e.target.value;render()};$('#fFonE').onchange=e=>{state.fonE=e.target.value;render()};
+$('#fMtzZ').onchange=e=>{state.mtzZ=e.target.value;render()};seg('#fProm','prom');seg('#fAct','act');seg('#fPatM','patM');seg('#fIndU','indU');$('#fIndA').onchange=e=>{state.indA=e.target.value;render()};$('#fPatI').onchange=e=>{state.patI=e.target.value;render()};$('#fPatE').onchange=e=>{state.patE=e.target.value;render()};$('#fFonE').onchange=e=>{state.fonE=e.target.value;render()};
 $('#fInd').onchange=e=>{state.ind=e.target.value;render()};
 $('#fCamp').onchange=e=>{state.camp=e.target.value;render()};
 $('#fEmp').onchange=e=>{state.emp=e.target.value;render()};
@@ -730,10 +815,10 @@ function render(){
   document.querySelectorAll('[data-p]').forEach(d=>d.classList.toggle('hidden',d.dataset.p!==state.tab));
   $('#lCamp').classList.toggle('hidden',['evolucion','empresa'].includes(state.tab));
   $('#lEmp').classList.toggle('hidden',state.tab!=='empresa');
-  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia'].includes(state.tab));
+  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias'].includes(state.tab));
   {const P=state.tab==='patrimonial',b=$('#fProm').querySelectorAll('button');b[0].textContent=P?'Mediana':'Simple';b[1].textContent=P?'Consolidado':'Ponderado por ha';$('#fProm').previousSibling.textContent=P?'Grupo como':'Promedio del grupo'}
   if(!R.length)return;
-  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial,consistencia:rConsistencia})[state.tab]();
+  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial,consistencia:rConsistencia,indirectos:rIndirectos,ganaderia:rGanaderia,maquinaria:rMaquinaria,ganancias:rGanancias})[state.tab]();
 }
 
 /* ---------- Análisis patrimonial ---------- */
@@ -1015,6 +1100,145 @@ function rConsistencia(){
     w+=`<tr><td>${e}</td><td>${shortM(i.PN)}</td><td>${shortM(f.PN)}</td>${cell(d)}${cell(bn)}<td style="background:${conBg[k]};color:#191919">${k==='ok'?'coincide':shortM(df)}</td></tr>`}
   $('#tbConPat').innerHTML=w+'</tbody></table>';
 }
+/* ---------- utilidades comunes de las secciones nuevas ---------- */
+const supAct=(e,c,act)=>{const r=R.find(o=>o.emp===e&&o.camp===c&&o.act===act);return r&&r.sup?r.sup:null};
+const lectura=L=>L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+const kcard=(l,v,d='',neg=false)=>`<div class="kpi"><div class="l">${l}</div><div class="v ${neg?'neg':''}">${v}</div><div class="d">${d}</div></div>`;
+const vsMed=(v,m,lowGood=true)=>v==null||m==null||!m?'':(lowGood?v<=m:v>=m)?(Math.abs(v/m-1)>.25?'q1':'q2'):(Math.abs(v/m-1)>.25?'q4':'q3');
+const csShort=c=>c.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2');
+/* ---------- Indirectos ---------- */
+const AREAS=['Estructura campo','Gerenciamiento','Administracion'],ALBL={'Estructura campo':'Estructura','Gerenciamiento':'Gerenciamiento','Administracion':'Administración'};
+const normArea=a=>{a=key(a);return a.startsWith('estruc')?'Estructura campo':a.startsWith('geren')?'Gerenciamiento':a.startsWith('admin')?'Administracion':cap(a)};
+function indAgg(e,c){const xs=GER.filter(x=>x.emp===e&&x.camp===c);if(!xs.length)return null;const sup=Math.max(0,...xs.map(x=>x.sup||0))||supAct(e,c,'Agricola'),fac=Math.max(0,...xs.map(x=>x.fac||0));
+  const o={sup,fac,a:{},r:{},ra:{},tot:0};for(const x of xs){const v=-(x.u||0);o.tot+=v;o.a[x.area]=(o.a[x.area]||0)+v;o.r[x.rub]=(o.r[x.rub]||0)+v;const k=x.area+'|'+x.rub;o.ra[k]=(o.ra[k]||0)+v}return o}
+const indU=(o,v)=>v==null||!o?null:state.indU==='pct'?(o.fac?v/o.fac:null):(o.sup?v/o.sup:null);
+const indF=v=>state.indU==='pct'?pf(v):nf(v);
+function rIndirectos(){const c=state.camp,rows=EMPS.map(e=>({e,o:indAgg(e,c)})).filter(r=>r.o);
+  $('#tInd').textContent=`Gastos indirectos · ${c}`;if(!rows.length){$('#kpisInd').innerHTML='<p class="note">Sin datos de indirectos en esta campaña.</p>';['#cmtInd','#chInd','#tbInd','#tbIndRub'].forEach(s=>$(s).innerHTML='');return}
+  const md=a=>quantile(a,.5),T=r=>indU(r.o,r.o.tot),A=(r,a)=>indU(r.o,r.o.a[a]||0);
+  const unit=state.indU==='pct'?'% de la facturación':'U$/ha agrícola';
+  $('#kpisInd').innerHTML=kcard(`Total indirectos · mediana grupo`,indF(md(rows.map(T))),unit)+AREAS.map(a=>kcard(`${ALBL[a]} · mediana`,indF(md(rows.map(r=>A(r,a)))),unit)).join('')+kcard('Empresas con datos',rows.length);
+  const COL={'Estructura campo':'#6b4f2a','Gerenciamiento':'#1f6fc9','Administracion':'#8fbdf0'};const G=AREAS.map(a=>({n:ALBL[a],c:COL[a]}));
+  const srt=[...rows].sort((a,b)=>T(a)-T(b));legend('#legInd',G);$('#tIndRk').textContent=`Total de indirectos por empresa (${unit}), de menor a mayor`;
+  stackH($('#chInd'),srt.map(r=>({label:r.e,parts:AREAS.map(a=>A(r,a))})),G,{yfmt:indF});
+  const M=AREAS.map(a=>md(rows.map(r=>A(r,a)))),MT=md(rows.map(T));
+  let t=`<table><thead><tr><th>${unit}</th>${srt.map(r=>`<th>${r.e}</th>`).join('')}<th>Mediana</th></tr></thead><tbody>`;
+  AREAS.forEach((a,i)=>{t+=`<tr><td>${ALBL[a]}</td>${srt.map(r=>{const v=A(r,a);return `<td class="hm ${vsMed(v,M[i])}">${indF(v)}</td>`}).join('')}<td><b>${indF(M[i])}</b></td></tr>`});
+  t+=`<tr class="tot"><td>Total</td>${srt.map(r=>`<td class="hm ${vsMed(T(r),MT)}">${indF(T(r))}</td>`).join('')}<td>${indF(MT)}</td></tr>`;
+  t+=`<tr><td style="color:var(--text3)">${state.indU==='pct'?'U$/ha agrícola':'% de la facturación'}</td>${srt.map(r=>`<td style="color:var(--text3)">${state.indU==='pct'?nf(r.o.sup?r.o.tot/r.o.sup:null):pf(r.o.fac?r.o.tot/r.o.fac:null)}</td>`).join('')}<td></td></tr>`;
+  $('#tbInd').innerHTML=t+'</tbody></table><p class="note">Hectáreas agrícolas y facturación: columnas «Sup Agricola» y «Fact Real» de la hoja. Azul: por debajo de la mediana (más eficiente); naranja: por encima; tono fuerte cuando la diferencia supera el 25%.</p>';
+  /* rubros */
+  const sel=state.indA||'todos';const rv=(r,k)=>indU(r.o,sel==='todos'?(r.o.r[k]||0):(r.o.ra[sel+'|'+k]||0));
+  const rubs=[...new Set(GER.filter(x=>x.camp===c&&(sel==='todos'||x.area===sel)).map(x=>x.rub))].map(k=>({k,s:rows.reduce((a,r)=>a+(rv(r,k)||0),0)})).filter(o=>o.s).sort((a,b)=>b.s-a.s).map(o=>o.k);
+  $('#tIndRub').textContent=`Por rubro · ${sel==='todos'?'los tres conceptos':ALBL[sel]} (${unit})`;
+  let u=`<table><thead><tr><th>Rubro</th>${srt.map(r=>`<th>${r.e}</th>`).join('')}<th>Mediana</th><th>% del total del grupo</th></tr></thead><tbody>`;const gT=rubs.reduce((a,k)=>a+rows.reduce((b,r)=>b+(sel==='todos'?(r.o.r[k]||0):(r.o.ra[sel+'|'+k]||0)),0),0);
+  for(const k of rubs){const m=md(rows.map(r=>rv(r,k)));const g=rows.reduce((b,r)=>b+(sel==='todos'?(r.o.r[k]||0):(r.o.ra[sel+'|'+k]||0)),0);u+=`<tr><td>${k}</td>${srt.map(r=>{const v=rv(r,k);return `<td class="hm ${v?vsMed(v,m):''}">${v?indF(v):'–'}</td>`}).join('')}<td><b>${indF(m)}</b></td><td>${pf(g/gT)}</td></tr>`}
+  $('#tbIndRub').innerHTML=u+'</tbody></table>';
+  /* evolución */
+  const cs=CAMPS.filter(cc=>GER.some(x=>x.camp===cc));
+  let w=`<table><thead><tr><th>Total indirectos (${unit})</th>${cs.map(cc=>`<th style="text-align:center">${csShort(cc)}</th>`).join('')}</tr></thead><tbody>`;
+  const MC=cs.map(cc=>md(EMPS.map(e=>{const o=indAgg(e,cc);return o?indU(o,o.tot):null})));
+  for(const e of EMPS){const v=cs.map(cc=>{const o=indAgg(e,cc);return o?indU(o,o.tot):null});if(v.every(x=>x==null))continue;w+=`<tr><td>${e}</td>${v.map((x,i)=>`<td class="hm ${vsMed(x,MC[i])}">${x==null?'·':indF(x)}</td>`).join('')}</tr>`}
+  w+=`<tr class="tot"><td>Mediana grupo</td>${MC.map(x=>`<td style="text-align:center">${indF(x)}</td>`).join('')}</tr>`;$('#tbIndEvo').innerHTML=w+'</tbody></table>';
+  /* lectura */
+  const L=[];L.push(`Menor gasto indirecto: ${srt.slice(0,3).map(r=>`<b>${r.e}</b> (${indF(T(r))})`).join(', ')}. Mayor: ${srt.slice(-3).reverse().map(r=>`${r.e} (${indF(T(r))})`).join(', ')}.`);
+  const sh=AREAS.map(a=>[a,rows.reduce((b,r)=>b+(r.o.a[a]||0),0)]),st=sh.reduce((a,x)=>a+x[1],0);L.push(`En el grupo, ${sh.map(([a,v])=>`${ALBL[a].toLowerCase()} es el ${pf(v/st)}`).join(', ')} del gasto indirecto.`);
+  const allR=[...new Set(GER.filter(x=>x.camp===c).map(x=>x.rub))].map(k=>[k,rows.reduce((b,r)=>b+(r.o.r[k]||0),0)]).sort((a,b)=>b[1]-a[1]);if(allR.length)L.push(`Rubros que más pesan: ${allR.slice(0,3).map(([k,v])=>`${k.toLowerCase()} (${pf(v/st)})`).join(', ')}.`);
+  const out=[];for(const r of rows)for(const [k] of allR.slice(0,5)){const m=md(rows.map(x=>indU(x.o,x.o.r[k]||0)));const v=indU(r.o,r.o.r[k]||0);if(m&&v>m*1.6)out.push(`${r.e} en ${k.toLowerCase()} (${indF(v)} vs ${indF(m)})`)}
+  if(out.length)L.push(`Muy por encima de la mediana (más de 60%): ${out.slice(0,6).join('; ')}.`);
+  $('#cmtInd').innerHTML=lectura(L)}
+/* ---------- Ganadería ---------- */
+const GRUB_ORD=['Personal','Sanidad','Verdeos/Pasturas','Alimentacion','Conservaciones','Varios','Amortizaciones'];
+const GCOL=['#1f6fc9','#d9561a','#2e7d32','#f2a600','#8fbdf0','#9a9a9a','#6b4f2a','#7e57c2'];
+function ganAgg(e,c){const xs=GAN.filter(x=>x.emp===e&&x.camp===c);if(!xs.length)return null;const o={ing:0,gas:0,ir:{},gr:{},tipo:{},sup:supAct(e,c,'Ganaderia')};
+  for(const x of xs){const v=x.m||0;const t=x.tipo||'Sin tipo';o.tipo[t]=(o.tipo[t]||0)+v;if(x.ig.startsWith('ingreso')){o.ing+=v;o.ir[x.rub]=(o.ir[x.rub]||0)+v}else{o.gas+=v;o.gr[x.rub]=(o.gr[x.rub]||0)+v}}
+  o.mg=o.ing+o.gas;o.ha=o.sup?o.mg/o.sup:null;return o}
+const HCAT=[['Vacas',/^vac(a|as|\s)|^vac\b|^vac /i],['Vaquillonas',/^vaq/i],['Toros',/^tor/i],['Terneros/as',/^tern|orejano/i],['Novillos/novillitos',/^nov/i]];
+const hCat=s=>{for(const [n,re] of HCAT)if(re.test(s.trim()))return n;return 'Otros'};
+const HCOL={'Vacas':'#6b4f2a','Vaquillonas':'#c8a97e','Toros':'#191919','Terneros/as':'#2e7d32','Novillos/novillitos':'#1f6fc9','Otros':'#9a9a9a'};
+function hacAt(e,y){const xs=HAC.filter(x=>x.emp===e&&x.y===y);if(!xs.length)return null;const o={cab:0,val:0,cat:{},vcat:{}};for(const x of xs){const k=hCat(x.cat);o.cab+=x.cab||0;o.val+=x.tot||0;o.cat[k]=(o.cat[k]||0)+(x.cab||0);o.vcat[k]=(o.vcat[k]||0)+(x.tot||0)}return o}
+function rGanaderia(){const c=state.camp,y0=+c.slice(0,4),rows=EMPS.map(e=>({e,o:ganAgg(e,c)})).filter(r=>r.o);
+  $('#tGan').textContent=`Ganadería · resultado ${c}`;
+  const md=a=>quantile(a,.5),wh=rows.filter(r=>r.o.ha!=null);
+  if(!rows.length){$('#kpisGan').innerHTML='<p class="note">Sin datos de ganadería en esta campaña.</p>';['#cmtGan','#chGan','#chGanG','#tbGan'].forEach(s=>$(s).innerHTML='')}else{
+  const sm=k=>rows.reduce((a,r)=>a+r.o[k],0),sup=wh.reduce((a,r)=>a+r.o.sup,0);
+  $('#kpisGan').innerHTML=kcard('Empresas con ganadería',rows.length)+kcard('Margen ganadero · mediana',`${nf(md(wh.map(r=>r.o.ha)))} U$/ha`,'por ha ganadera')+kcard('Margen total del grupo',`U$ ${shortM(sm('mg'))}`,sup?`${nf(wh.reduce((a,r)=>a+r.o.mg,0)/sup)} U$/ha ponderado`:'')+kcard('Gastos directos / ingreso neto',pf(-sm('gas')/sm('ing')),'del grupo');
+  const srt=[...rows].sort((a,b)=>(b.o.ha??-1e9)-(a.o.ha??-1e9));const mH=md(wh.map(r=>r.o.ha));
+  barH($('#chGan'),srt.filter(r=>r.o.ha!=null).map(r=>({label:r.e,v:r.o.ha,c:r.o.ha>=mH?css('--q1'):css('--q4'),tip:`<b>${r.e}</b><div class="r"><span>Ingreso neto</span><span>U$ ${nf(r.o.ing)}</span></div><div class="r"><span>Gastos directos</span><span>U$ ${nf(r.o.gas)}</span></div><div class="r"><span>Margen</span><span>U$ ${nf(r.o.mg)}</span></div><div class="r"><span>Hectáreas ganaderas</span><span>${nf(r.o.sup)}</span></div>`})),{ref:mH,refLabel:'Mediana',yfmt:v=>nf(v)});
+  const gr=[...new Set(rows.flatMap(r=>Object.keys(r.o.gr)))].sort((a,b)=>(GRUB_ORD.indexOf(a)+99)%99-(GRUB_ORD.indexOf(b)+99)%99);const GG=gr.map((n,i)=>({n,c:GCOL[i%GCOL.length]}));legend('#legGanG',GG);
+  stackH($('#chGanG'),srt.map(r=>({label:r.e,parts:gr.map(k=>r.o.gas?(r.o.gr[k]||0)/r.o.gas:0)})),GG,{yfmt:v=>pct(v)});
+  const ir=[...new Set(rows.flatMap(r=>Object.keys(r.o.ir)))],tipos=[...new Set(rows.flatMap(r=>Object.keys(r.o.tipo)))];
+  const hv=(r,v)=>r.o.sup?v/r.o.sup:null;
+  let t=`<table><thead><tr><th>U$/ha ganadera</th>${srt.map(r=>`<th>${r.e}</th>`).join('')}<th>Mediana</th></tr></thead><tbody><tr><td>Hectáreas ganaderas</td>${srt.map(r=>`<td>${nf(r.o.sup)}</td>`).join('')}<td></td></tr>`;
+  const line=(l,f,cls='')=>{const vs=srt.map(f);return `<tr class="${cls}"><td>${l}</td>${vs.map(v=>`<td class="${v<0?'neg':''}">${v==null?'–':nf(v)}</td>`).join('')}<td><b>${nf(md(vs))}</b></td></tr>`};
+  for(const k of ir)t+=line(k,r=>r.o.ir[k]==null?null:hv(r,r.o.ir[k]));t+=line('Ingreso neto ganadero',r=>hv(r,r.o.ing),'grp');
+  for(const k of gr)t+=line(k,r=>r.o.gr[k]==null?null:hv(r,r.o.gr[k]));t+=line('Gastos directos',r=>hv(r,r.o.gas),'grp');t+=line('Margen ganadero',r=>hv(r,r.o.mg),'tot');
+  for(const k of tipos)t+=line(`Margen · ${k.toLowerCase()}`,r=>r.o.tipo[k]==null?null:hv(r,r.o.tipo[k]));
+  t+=`<tr><td style="color:var(--text3)">Margen bruto ganadero en Resumen</td>${srt.map(r=>{const x=R.find(o=>o.emp===r.e&&o.camp===c&&o.act==='Ganaderia');return `<td style="color:var(--text3)">${x&&x.mb!=null&&x.sup?nf(x.mb/x.sup):'–'}</td>`}).join('')}<td></td></tr>`;
+  $('#tbGan').innerHTML=t+'</tbody></table><p class="note">Hectáreas ganaderas de la hoja Resumen (actividad Ganadería). «Producción» y «Compras» van dentro del ingreso neto con el signo que tienen en la hoja. La última fila sirve para controlar contra el margen bruto ganadero cargado en Resumen.</p>';
+  const L=[];L.push(`Mejor margen ganadero: ${srt.filter(r=>r.o.ha!=null).slice(0,Math.min(3,Math.ceil(srt.filter(r=>r.o.ha!=null).length/2))).map(r=>`<b>${r.e}</b> (${nf(r.o.ha)} U$/ha)`).join(', ')}. Más bajo: ${srt.filter(r=>r.o.ha!=null).slice(Math.min(3,Math.ceil(srt.filter(r=>r.o.ha!=null).length/2))).slice(-2).reverse().map(r=>`${r.e} (${nf(r.o.ha)} U$/ha)`).join(', ')}.`);
+  const gT=sm('gas');if(gT){const top=gr.map(k=>[k,rows.reduce((a,r)=>a+(r.o.gr[k]||0),0)]).sort((a,b)=>a[1]-b[1]).slice(0,3);L.push(`En el grupo, los gastos que más pesan son ${top.map(([k,v])=>`${k.toLowerCase()} (${pf(v/gT)})`).join(', ')}.`)}
+  const alim=rows.filter(r=>r.o.gas&&(r.o.gr['Alimentacion']||0)/r.o.gas>.3);if(alim.length)L.push(`Con alimentación por encima del 30% de los gastos (más encierre o suplementación): ${alim.map(r=>`${r.e} (${pf(r.o.gr['Alimentacion']/r.o.gas)})`).join(', ')}.`);
+  $('#cmtGan').innerHTML=lectura(L)}
+  /* rodeo */
+  $('#tHac').textContent=`Ganadería · composición del rodeo (inicio 1/7/${y0} · cierre 1/7/${y0+1})`;
+  const hr=EMPS.map(e=>({e,i:hacAt(e,y0),f:hacAt(e,y0+1)})).filter(r=>r.i||r.f);
+  if(!hr.length){$('#chHac').innerHTML='<p class="note">Sin datos de hacienda para esta campaña.</p>';$('#tbHac').innerHTML='';$('#legHac').innerHTML='';return}
+  const CATS=Object.keys(HCOL),GH=CATS.map(n=>({n,c:HCOL[n]}));legend('#legHac',GH);
+  const fin=r=>r.f||r.i;stackH($('#chHac'),hr.map(r=>({label:r.e+(r.f?'':' (inicio)'),parts:CATS.map(k=>fin(r).cab?(fin(r).cat[k]||0)/fin(r).cab:0)})),GH,{yfmt:v=>pct(v)});
+  const ind=o=>{if(!o)return null;const vien=(o.cat['Vacas']||0)+(o.cat['Vaquillonas']||0);return {vien,tor:vien?(o.cat['Toros']||0)/vien:null,ter:vien?(o.cat['Terneros/as']||0)/vien:null,ucab:o.cab?o.val/o.cab:null}};
+  let h=`<table><thead><tr><th>Empresa</th><th>Cab. inicio</th><th>Cab. cierre</th><th>Var.</th><th>Valor cierre U$</th><th>Var. valor</th><th>U$/cab.</th><th>Vientres</th><th>Toros /100 vientres</th><th>Terneros /100 vientres</th><th>Cab./ha gan.</th></tr></thead><tbody>`;
+  for(const r of hr){const a=ind(r.i),b=ind(r.f)||a,sup=supAct(r.e,c,'Ganaderia'),F=fin(r);h+=`<tr><td>${r.e}</td><td>${r.i?nf(r.i.cab):'–'}</td><td>${r.f?nf(r.f.cab):'–'}</td><td class="${r.i&&r.f&&r.f.cab<r.i.cab?'neg':''}">${r.i&&r.f?sgn(r.f.cab/r.i.cab-1):'–'}</td><td>${shortM(F.val)}</td><td class="${r.i&&r.f&&r.f.val<r.i.val?'neg':''}">${r.i&&r.f?sgn(r.f.val/r.i.val-1):'–'}</td><td>${nf(b.ucab)}</td><td>${nf(b.vien)}</td><td>${b.tor==null?'–':nf(b.tor*100,1)}</td><td>${b.ter==null?'–':nf(b.ter*100)}</td><td>${sup?nf(F.cab/sup,2):'–'}</td></tr>`}
+  $('#tbHac').innerHTML=h+'</tbody></table><p class="note">Categorías agrupadas por nombre: vacas (preñadas, CUT, vacías, de venta), vaquillonas (reposición, preñadas, 1/2, 0/1), toros y toritos, terneros/as y orejanos, novillos y novillitos. «Terneros cada 100 vientres» es una foto de existencias al 1/7, no el destete de la campaña. Valor: columna «$ TOTAL» de la hoja.</p>'}
+/* ---------- Maquinaria ---------- */
+const MRUB=['Personal','Combustibles','Conservaciones','Varios','Amortizaciones'];
+function maqAgg(e,c){const xs=ACT.filter(x=>x.emp===e&&x.camp===c&&/maquin/i.test(x.act));if(!xs.length)return null;const o={ing:0,gas:0,ip:0,it:0,gr:{},sup:supAct(e,c,'Agricola')};
+  for(const x of xs){const v=x.u||0;if(x.ig.startsWith('ingreso')){o.ing+=v;if(/tercer/i.test(x.det))o.it+=v;else o.ip+=v}else{o.gas+=v;o.gr[x.rub]=(o.gr[x.rub]||0)+v}}
+  o.res=o.ing+o.gas;return o}
+function rMaquinaria(){const c=state.camp,rows=EMPS.map(e=>({e,o:maqAgg(e,c)})).filter(r=>r.o);
+  $('#tMaq').textContent=`Actividades intermedias · maquinaria · ${c}`;
+  if(!rows.length){$('#kpisMaq').innerHTML='<p class="note">Sin datos de maquinaria en esta campaña.</p>';['#cmtMaq','#chMaq','#chMaqG','#tbMaq'].forEach(s=>$(s).innerHTML='');return}
+  const md=a=>quantile(a,.5),ha=(r,v)=>r.o.sup?v/r.o.sup:null,sm=k=>rows.reduce((a,r)=>a+r.o[k],0);
+  const pos=rows.filter(r=>r.o.res>=0).length;
+  $('#kpisMaq').innerHTML=kcard('Empresas con equipo propio',rows.length)+kcard('Ingresos por labores del grupo',`U$ ${shortM(sm('ing'))}`,`${pf(sm('it')/sm('ing'))} a terceros`)+kcard('Gastos del equipo',`U$ ${shortM(-sm('gas'))}`)+kcard('Resultado del grupo',`U$ ${shortM(sm('res'))}`,`${pf(sm('res')/sm('ing'))} de los ingresos`,sm('res')<0)+kcard('Con resultado positivo',`${pos} de ${rows.length}`);
+  const srt=[...rows].sort((a,b)=>(ha(b,b.o.res)??-1e9)-(ha(a,a.o.res)??-1e9));
+  legend('#legMaq',[{n:'Ingresos por labores',c:'#2e7d32'},{n:'Gastos',c:'#d9561a'}]);
+  barH($('#chMaq'),srt.filter(r=>r.o.sup).map(r=>({label:r.e,v:ha(r,r.o.res),pair:[{n:'Ingresos',v:ha(r,r.o.ing),c:'#2e7d32'},{n:'Gastos',v:ha(r,r.o.gas),c:'#d9561a'}],tip:`<b>${r.e}</b><div class="r"><span>Ingresos</span><span>${nf(ha(r,r.o.ing))} U$/ha</span></div><div class="r"><span>Gastos</span><span>${nf(ha(r,r.o.gas))} U$/ha</span></div><div class="r"><span>Resultado</span><span>${nf(ha(r,r.o.res))} U$/ha</span></div>`})),{yfmt:v=>nf(v)});
+  const rubs=[...new Set(rows.flatMap(r=>Object.keys(r.o.gr)))].sort((a,b)=>(MRUB.indexOf(a)+99)%99-(MRUB.indexOf(b)+99)%99);const GM=rubs.map((n,i)=>({n,c:GCOL[i%GCOL.length]}));legend('#legMaqG',GM);
+  stackH($('#chMaqG'),srt.filter(r=>r.o.sup).map(r=>({label:r.e,parts:rubs.map(k=>-(ha(r,r.o.gr[k]||0)||0))})),GM,{yfmt:v=>nf(v)});
+  const sinHa=srt.filter(r=>!r.o.sup);srt.splice(0,srt.length,...srt.filter(r=>r.o.sup));
+  let t=`<table><thead><tr><th>U$/ha agrícola</th>${srt.map(r=>`<th>${r.e}</th>`).join('')}<th>Mediana</th></tr></thead><tbody>`;
+  const line=(l,f,cls='',fm=nf,lowGood=null)=>{const vs=srt.map(f),m=md(vs);return `<tr class="${cls}"><td>${l}</td>${vs.map(v=>`<td class="${v==null?'':lowGood==null?(v<0?'neg':''):'hm '+vsMed(Math.abs(v),Math.abs(m),lowGood)}">${v==null?'–':fm(v)}</td>`).join('')}<td><b>${fm(m)}</b></td></tr>`};
+  t+=line('Ingresos labores propias',r=>ha(r,r.o.ip));t+=line('Ingresos a terceros',r=>r.o.it?ha(r,r.o.it):null);t+=line('Ingresos totales',r=>ha(r,r.o.ing),'grp');
+  for(const k of rubs)t+=line(k,r=>r.o.gr[k]==null?null:ha(r,r.o.gr[k]),'',nf,true);t+=line('Gastos totales',r=>ha(r,r.o.gas),'grp',nf,true);
+  t+=line('Resultado del equipo',r=>ha(r,r.o.res),'tot');t+=line('Resultado / ingresos',r=>r.o.ing?r.o.res/r.o.ing:null,'',pf);t+=line('Amortización / gastos',r=>r.o.gas&&r.o.gr['Amortizaciones']?r.o.gr['Amortizaciones']/r.o.gas:null,'',pf);
+  t+=`<tr><td style="color:var(--text3)">Hectáreas agrícolas</td>${srt.map(r=>`<td style="color:var(--text3)">${nf(r.o.sup)}</td>`).join('')}<td></td></tr>`;
+  $('#tbMaq').innerHTML=t+'</tbody></table><p class="note">Hectáreas agrícolas de la hoja Resumen. En los rubros de gasto, azul = por debajo de la mediana del grupo; naranja = por encima. Los ingresos por labores propias son lo que el equipo «le cobra» a la empresa por sus labores.'+(sinHa.length?` Sin hectáreas agrícolas en Resumen (no se pueden llevar a U$/ha): ${sinHa.map(r=>`${r.e} (resultado U$ ${shortM(r.o.res)})`).join(', ')}.`:'')+'</p>';
+  const L=[],v=srt.filter(r=>r.o.sup);L.push(`Mejor resultado del equipo: ${v.slice(0,Math.min(3,Math.ceil(v.length/2))).map(r=>`<b>${r.e}</b> (${nf(ha(r,r.o.res))} U$/ha)`).join(', ')}. Peor: ${v.slice(Math.min(3,Math.ceil(v.length/2))).slice(-2).reverse().map(r=>`${r.e} (${nf(ha(r,r.o.res))} U$/ha)`).join(', ')}.`);
+  const gT=sm('gas');L.push(`En el grupo el gasto se reparte en ${rubs.map(k=>[k,rows.reduce((a,r)=>a+(r.o.gr[k]||0),0)]).sort((a,b)=>a[1]-b[1]).map(([k,x])=>`${k.toLowerCase()} ${pf(x/gT)}`).join(', ')}.`);
+  const ter=rows.filter(r=>r.o.it>0);if(ter.length)L.push(`Hacen trabajos a terceros: ${ter.map(r=>`${r.e} (${pf(r.o.it/r.o.ing)} de sus ingresos)`).join(', ')}.`);
+  const sinI=rows.filter(r=>!r.o.ing);if(sinI.length)L.push(`Con gastos de maquinaria pero sin ingresos por labores cargados: ${sinI.map(r=>r.e).join(', ')}.`);
+  $('#cmtMaq').innerHTML=lectura(L)}
+/* ---------- Impuesto a las ganancias ---------- */
+function igOf(e,c){const r=rowOf(e,c);if(!r||r.ig==null)return null;const ig=-r.ig,rag=r.rag!=null?r.rag:(r.rf!=null?r.rf+ig:null);return {ig,rag,t:rag>0?ig/rag:null}}
+function rGanancias(){const c=state.camp,rows=EMPS.map(e=>({e,x:igOf(e,c),all:CAMPS.map(cc=>igOf(e,cc)).filter(Boolean)})).filter(r=>r.all.length);
+  $('#tIg').textContent=`Impuesto a las ganancias · ${c}`;
+  rows.forEach(r=>{r.sI=r.all.reduce((a,x)=>a+(x.ig||0),0);r.sR=r.all.reduce((a,x)=>a+(x.rag||0),0);r.ta=r.sR>0?r.sI/r.sR:null;r.n=r.all.filter(x=>x.ig).length});
+  const cur=rows.filter(r=>r.x),sI=cur.reduce((a,r)=>a+r.x.ig,0),sR=cur.reduce((a,r)=>a+(r.x.rag||0),0),aI=rows.reduce((a,r)=>a+r.sI,0),aR=rows.reduce((a,r)=>a+r.sR,0);
+  $('#kpisIg').innerHTML=kcard(`Tasa del grupo ${c}`,sR>0?pf(sI/sR):'–','impuesto / resultado antes de impuestos')+kcard(`Impuesto pagado ${c}`,`U$ ${shortM(sI)}`)+kcard('Tasa acumulada del grupo',aR>0?pf(aI/aR):'–','todas las campañas')+kcard('Impuesto acumulado',`U$ ${shortM(aI)}`,`sobre U$ ${shortM(aR)} de resultado`)+kcard('Mediana de la tasa acumulada',pf(quantile(rows.map(r=>r.ta),.5)));
+  const cl=v=>v==null?'':v<=.2?'q1':v<=.3?'q2':v<=.4?'q3':'q4';
+  $('#tIgC').textContent=`Tasa de la campaña ${c}`;
+  barH($('#chIgC'),cur.filter(r=>r.x.t!=null).sort((a,b)=>b.x.t-a.x.t).map(r=>({label:r.e,v:r.x.t,c:css('--'+(cl(r.x.t)||'mid')),tip:`<b>${r.e}</b><div class="r"><span>Impuesto</span><span>U$ ${nf(r.x.ig)}</span></div><div class="r"><span>Resultado antes de impuestos</span><span>U$ ${nf(r.x.rag)}</span></div>`})),{ref:sR>0?sI/sR:null,refLabel:'Grupo',yfmt:v=>pct(v)});
+  barH($('#chIgA'),rows.filter(r=>r.ta!=null).sort((a,b)=>b.ta-a.ta).map(r=>({label:r.e,v:r.ta,c:css('--'+(cl(r.ta)||'mid')),tip:`<b>${r.e} · ${r.all.length} campañas</b><div class="r"><span>Impuesto acumulado</span><span>U$ ${nf(r.sI)}</span></div><div class="r"><span>Resultado antes de impuestos acumulado</span><span>U$ ${nf(r.sR)}</span></div>`})),{ref:aR>0?aI/aR:null,refLabel:'Grupo',yfmt:v=>pct(v)});
+  const cs=CAMPS.filter(cc=>EMPS.some(e=>igOf(e,cc)));
+  let t=`<table><thead><tr><th>Empresa</th>${cs.map(cc=>`<th style="text-align:center">${csShort(cc)}</th>`).join('')}<th>Acum. impuesto</th><th>Acum. resultado</th><th>Tasa acum.</th></tr></thead><tbody>`;
+  for(const r of [...rows].sort((a,b)=>(b.ta??-1)-(a.ta??-1)))t+=`<tr><td>${r.e}</td>${cs.map(cc=>{const x=igOf(r.e,cc);return !x?'<td style="text-align:center;color:var(--text3)">·</td>':x.t!=null?`<td class="hm ${cl(x.t)}" title="Impuesto U$ ${nf(x.ig)} · resultado antes de impuestos U$ ${nf(x.rag)}">${pf(x.t)}</td>`:`<td style="text-align:center;color:var(--text3)" title="Impuesto U$ ${nf(x.ig)} · resultado antes de impuestos U$ ${nf(x.rag)}">${x.ig?'Q · '+shortM(x.ig):'Q'}</td>`}).join('')}<td>${shortM(r.sI)}</td><td class="${r.sR<0?'neg':''}">${shortM(r.sR)}</td><td class="hm ${cl(r.ta)}"><b>${pf(r.ta)}</b></td></tr>`;
+  t+=`<tr class="tot"><td>Grupo</td>${cs.map(cc=>{const xs=EMPS.map(e=>igOf(e,cc)).filter(Boolean),a=xs.reduce((s,x)=>s+x.ig,0),b=xs.reduce((s,x)=>s+(x.rag||0),0);return `<td style="text-align:center">${b>0?pf(a/b):'–'}</td>`}).join('')}<td>${shortM(aI)}</td><td>${shortM(aR)}</td><td>${aR>0?pf(aI/aR):'–'}</td></tr>`;
+  $('#tbIg').innerHTML=t+'</tbody></table><p class="note">Tasa = impuesto a las ganancias / resultado antes de ganancias (columna «Res Final ant ganancias» de Resumen). Colores: hasta 20% azul fuerte, 20-30% azul claro, 30-40% naranja claro, más de 40% naranja. «Q» = quebranto (resultado antes de impuestos negativo); si igual hubo impuesto, se muestra el monto pagado. Pasando el mouse por cada celda se ve el impuesto y el resultado en U$.</p>';
+  const L=[];const hi=rows.filter(r=>r.ta!=null).sort((a,b)=>b.ta-a.ta);if(hi.length)L.push(`En el acumulado de todas las campañas, el grupo pagó <b>${pf(aI/aR)}</b> de su resultado antes de impuestos. Más carga: ${hi.slice(0,3).map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}; menos: ${hi.slice(-3).reverse().map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}.`);
+  const qb=[];for(const r of rows)for(const [i,x] of r.all.entries())if(x.rag<=0&&x.ig>0)qb.push(r.e);if(qb.length)L.push(`Pagaron impuesto en campañas con quebranto: ${[...new Set(qb)].join(', ')}. Ahí la tasa de la campaña no tiene sentido y conviene mirar el acumulado.`);
+  const over=cur.filter(r=>r.x.t>.35);if(over.length)L.push(`En ${c}, con tasa mayor al 35% (la alícuota máxima de sociedades): ${over.map(r=>`${r.e} (${pf(r.x.t)})`).join(', ')}. Puede deberse a diferencias entre el resultado de gestión y el impositivo.`);
+  $('#cmtIg').innerHTML=lectura(L)}
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
   const top=[],avg=[],bot=[];
