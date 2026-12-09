@@ -496,7 +496,7 @@ let PAT=[];  // Patrimonial: filas crudas
 let EXI=[];  // comercial existencias
 let GER=[],GAN=[],HAC=[],ACT=[];  // indirectos, ganadería, hacienda, act. intermedias
 let CAMPS=[],EMPS=[];
-let ALL=null,EMPSEL=null;try{EMPSEL=JSON.parse(localStorage.getItem('crea_emps')||'null')}catch(e){}
+let ALL=null,EMPSEL=null;const MINN=()=>EMPSEL&&EMPSEL.length?1:3;try{EMPSEL=JSON.parse(localStorage.getItem('crea_emps')||'null')}catch(e){}
 function applyEmps(re=true){if(!ALL)return;const sel=EMPSEL&&EMPSEL.length?new Set(EMPSEL.filter(e=>ALL.EMPS.includes(e))):null;const f=a=>sel?a.filter(r=>sel.has(r.emp)):a;
   R=f(ALL.R);MB=f(ALL.MB);PAT=f(ALL.PAT);EXI=f(ALL.EXI);GER=f(ALL.GER);GAN=f(ALL.GAN);HAC=f(ALL.HAC);ACT=f(ALL.ACT);EMPS=sel?ALL.EMPS.filter(e=>sel.has(e)):ALL.EMPS.slice();
   const n=EMPS.length;$('#btnEmps').textContent=(!sel?'Todas':n<=3?EMPS.join(', '):`${n} de ${ALL.EMPS.length}`)+' ▾';
@@ -608,7 +608,7 @@ function initFilters(){
     $('#fInd').innerHTML=KPI_SEL.map(k=>`<option value="${k}">${IT[k].l}</option>`).join('');$('#fInd').value=state.ind;
     filtersReady=true;
   }
-  const conDatos=CAMPS.filter(c=>tot().filter(r=>r.camp===c).length>=3);
+  const conDatos=CAMPS.filter(c=>tot().filter(r=>r.camp===c).length>=MINN());
   if(!state.camp||!CAMPS.includes(state.camp))state.camp=conDatos[conDatos.length-1]||CAMPS[CAMPS.length-1];
   if(!state.emp||!EMPS.includes(state.emp))state.emp=EMPS[0];
   if(!state.desde)state.desde=CAMPS[0];if(!state.hasta)state.hasta=CAMPS[CAMPS.length-1];
@@ -721,7 +721,7 @@ function rComentario(xs,fam,cs,el,allCs){
   const mix={};
   for(const e of [...new Set(xs.map(m=>m.emp))]){const per=cs.map(c=>{const o={};let t=0;for(const m of xs.filter(m=>m.emp===e&&m.camp===c)){o[fam(m.cult)]=(o[fam(m.cult)]||0)+m.supF;t+=m.supF}if(!t)return null;for(const k in o)o[k]/=t;return o}).filter(Boolean);
     if(!per.length)continue;const o={};for(const p of per)for(const k in p)o[k]=(o[k]||0)+p[k]/per.length;mix[e]=o}
-  const emps=Object.keys(mix);if(emps.length<3){$(el).innerHTML='<p class="note">No hay suficientes empresas para comparar.</p>';return}
+  const emps=Object.keys(mix);if(emps.length<Math.min(3,EMPS.length)||!emps.length){$(el).innerHTML='<p class="note">No hay suficientes empresas para comparar.</p>';return}
   const keys=[...new Set(emps.flatMap(e=>Object.keys(mix[e])))];const G={};for(const k of keys)G[k]=mean(emps.map(e=>mix[e][k]||0));
   const res=emps.map(e=>{const d=keys.map(k=>({k,d:(mix[e][k]||0)-G[k],v:mix[e][k]||0}));const dist=d.reduce((a,x)=>a+Math.abs(x.d),0)/2;
     const plus=d.filter(x=>x.d>=.05).sort((a,b)=>b.d-a.d).slice(0,2),minus=d.filter(x=>x.d<=-.05).sort((a,b)=>a.d-b.d).slice(0,2);
@@ -1259,7 +1259,8 @@ function rGanancias(){const c=state.camp,rows=EMPS.map(e=>({e,x:igOf(e,c),all:CA
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
   const top=[],avg=[],bot=[];
-  for(const c of CAMPS){const rows=tot().filter(r=>r.camp===c&&r[k]!=null);if(rows.length<3){top.push(null);avg.push(null);bot.push(null);continue}
+  for(const c of CAMPS){const rows=tot().filter(r=>r.camp===c&&r[k]!=null);if(rows.length<MINN()){top.push(null);avg.push(null);bot.push(null);continue}
+    if(rows.length<4){top.push(null);avg.push(grupo(rows,k));bot.push(null);continue}
     const rk=rankCamp(c,k),n=Math.max(1,Math.round(rk.length/4));const T=new Set(rk.slice(0,n).map(o=>o.emp)),B=new Set(rk.slice(-n).map(o=>o.emp));
     top.push(grupo(rows.filter(r=>T.has(r.emp)),k));avg.push(grupo(rows,k));bot.push(grupo(rows.filter(r=>B.has(r.emp)),k))}
   return {top,avg,bot};
@@ -1282,7 +1283,10 @@ function rPanorama(){
    <div class="actleg"><span><i style="background:${AG}"></i>Agricultura <b>${pf(m.pa)}</b> · U$ ${nf(m.a)}${dp(m.pa,pm&&pm.pa)}</span><span><i style="background:${GA}"></i>Ganadería <b>${pf(m.pg)}</b> · U$ ${nf(m.g)}${dp(m.pg,pm&&pm.pg)}</span><span>Total U$ ${nf(m.t)} · ${m.ng} empresa${m.ng===1?'':'s'} con ganadería</span></div>`:'<div class="l">Sin datos de margen bruto por actividad</div>'}
   const k=state.ind,b=bandas(k);
   $('#tEvo').textContent=`Evolución del grupo · ${IT[k].l} (${uniLabel()})`;
-  const S=[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
+  const few=EMPSEL&&EMPS.length<=4,PP=PAL(),SL=[PP[0],PP[1],PP[2],PP[6]];
+  const S=few?[...EMPS.map((e,i)=>({n:e,c:SL[i],v:CAMPS.map(c=>val(rowOf(e,c),k)),w:2,labels:EMPS.length===1?1:0})),...(EMPS.length>1?[{n:promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}]:[])]
+    :[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
+  $('#tEvo').nextElementSibling&&($('#tEvo').nextElementSibling.textContent=few?'Evolución de las empresas filtradas'+(EMPS.length>1?' y su promedio':'')+'. Con pocas empresas no se muestran los cuartiles.':'Promedio de las empresas que están en el 25% superior, del grupo completo y del 25% inferior de cada campaña.');
   legend('#legEvo',S);lineChart($('#chEvo'),CAMPS,S,{yfmt:fv});
   const cs=CAMPS.filter(c=>tot().some(r=>r.camp===c)),RW=Object.fromEntries(cs.map(c=>[c,tot().filter(r=>r.camp===c)]));
   const th=c=>c===state.camp?' style="background:var(--surface2,#eef0f3)"':'';
@@ -1359,7 +1363,7 @@ function rEvolucion(){
   $('#chipsEmp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const e=b.dataset.e;if(state.cmp.includes(e))state.cmp=state.cmp.filter(x=>x!==e);else{state.cmp.push(e);if(state.cmp.length>4)state.cmp.shift()}rEvolucion()};
   const P=PAL();const allC=CAMPS;
   const SL=[P[0],P[1],P[2],P[6]];const S=state.cmp.map((e,i)=>({n:e,c:SL[i],v:allC.map(c=>val(rowOf(e,c),k))}));
-  S.push({n:promLabel(),c:css('--mid'),v:allC.map(c=>{const rows=tot().filter(r=>r.camp===c);return rows.length>=3?grupo(rows,k):null}),dash:1,labels:1,below:1,lc:css('--text2')});
+  S.push({n:promLabel(),c:css('--mid'),v:allC.map(c=>{const rows=tot().filter(r=>r.camp===c);return rows.length>=MINN()?grupo(rows,k):null}),dash:1,labels:1,below:1,lc:css('--text2')});
   legend('#legCmp',S);lineChart($('#chCmp'),allC,S,{yfmt:fv});
 }
 
