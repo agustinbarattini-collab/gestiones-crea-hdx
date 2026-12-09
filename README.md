@@ -15,7 +15,7 @@ Página web (GitHub Pages) que lee en vivo la planilla consolidada **Gestiones**
 11. **Ficha de empresa**: evolución de una empresa contra el grupo, su puesto cada campaña y sus indicadores agrícolas.
 12. **Consistencia**: resultado final de la gestión contra el beneficio neto del patrimonial más dividendos.
 
-Filtros generales: indicador, U$/ha o U$ total, promedio simple (cada empresa pesa igual) o ponderado por hectáreas.
+Filtros generales: empresas (elegir una o varias; todas las solapas se recalculan solo con esas), indicador, U$/ha o U$ total, promedio simple (cada empresa pesa igual) o ponderado por hectáreas.
 
 ## Acceso
 

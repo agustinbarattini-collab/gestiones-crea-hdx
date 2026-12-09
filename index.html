@@ -32,6 +32,11 @@ main{max-width:1320px;margin:0 auto;padding:8px 32px 48px}
 select,button,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px}
 select{min-width:110px}
 button{cursor:pointer}
+.empF{position:relative;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2);font-weight:500}.empF>button{min-width:150px;text-align:left;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.empPop{position:absolute;top:100%;left:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px 10px;z-index:20;display:grid;grid-template-columns:repeat(3,auto);gap:4px 14px;font-weight:400;color:var(--text)}
+.empPop label{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px!important;color:var(--text)!important;white-space:nowrap;cursor:pointer}
+.empPop .acc{grid-column:1/-1;display:flex;gap:10px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:2px}
+.empPop .acc button{font-size:12px;padding:2px 8px}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;border-radius:0;padding:6px 12px;background:transparent;color:var(--text2)}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
@@ -119,6 +124,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     <label id="lInd">Indicador<select id="fInd"></select></label>
     <label id="lUni">Unidad<span class="seg" id="fUni"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tot">U$ total</button><button data-v="pct">% s/ ingreso</button></span></label>
     <label>Promedio del grupo<span class="seg" id="fProm"><button data-v="simple" aria-pressed="true">Simple</button><button data-v="pond">Ponderado por ha</button></span></label>
+    <div class="empF" id="lEmps"><label for="btnEmps">Empresas</label><button id="btnEmps" type="button">Todas ▾</button><div class="empPop hidden" id="popEmps"></div></div>
     <label id="lCamp">Campaña<select id="fCamp"></select></label>
     <label id="lEmp" class="hidden">Empresa<select id="fEmp"></select></label>
     <span class="status"><span id="status"></span><br><button id="btnReload" style="margin-top:4px;font-size:12px;padding:3px 8px">Actualizar datos</button></span>
@@ -490,6 +496,12 @@ let PAT=[];  // Patrimonial: filas crudas
 let EXI=[];  // comercial existencias
 let GER=[],GAN=[],HAC=[],ACT=[];  // indirectos, ganadería, hacienda, act. intermedias
 let CAMPS=[],EMPS=[];
+let ALL=null,EMPSEL=null;try{EMPSEL=JSON.parse(localStorage.getItem('crea_emps')||'null')}catch(e){}
+function applyEmps(re=true){if(!ALL)return;const sel=EMPSEL&&EMPSEL.length?new Set(EMPSEL.filter(e=>ALL.EMPS.includes(e))):null;const f=a=>sel?a.filter(r=>sel.has(r.emp)):a;
+  R=f(ALL.R);MB=f(ALL.MB);PAT=f(ALL.PAT);EXI=f(ALL.EXI);GER=f(ALL.GER);GAN=f(ALL.GAN);HAC=f(ALL.HAC);ACT=f(ALL.ACT);EMPS=sel?ALL.EMPS.filter(e=>sel.has(e)):ALL.EMPS.slice();
+  const n=EMPS.length;$('#btnEmps').textContent=(!sel?'Todas':n<=3?EMPS.join(', '):`${n} de ${ALL.EMPS.length}`)+' ▾';
+  $('#popEmps').innerHTML=`<div class="acc"><button type="button" data-a="all">Todas</button><button type="button" data-a="none">Ninguna</button></div>`+ALL.EMPS.map(e=>`<label><input type="checkbox" value="${e}" ${!sel||sel.has(e)?'checked':''}>${e}</label>`).join('');
+  if(re){initFilters();$('#status').textContent=`${EMPS.length} empresas${sel?' (filtradas)':''} · ${CAMPS.length} campañas`;render()}}
 const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo',indU:'ha',indA:'todos'};
 
 /* ---------- carga ---------- */
@@ -547,6 +559,7 @@ async function load(){
         if(r.rf!=null){r.roa=r.rf/r.activo;r.roe=r.pn>0?r.rf/r.pn:null}}}
     CAMPS=[...new Set(R.map(r=>r.camp))].sort();
     EMPS=[...new Set(R.map(r=>r.emp))].sort();
+    ALL={R,MB,PAT,EXI,GER,GAN,HAC,ACT,EMPS};applyEmps(false);
     initFilters();
     $('#status').textContent=`${EMPS.length} empresas · ${CAMPS.length} campañas · leído ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`;
     render();
@@ -625,6 +638,10 @@ $('#fZona').onchange=e=>{state.zona=e.target.value;render()};
 $('#fCEmp').onchange=e=>{state.cemp=e.target.value;render()};
 const showE=e=>state.cemp==='Todas'||e===state.cemp;
 $('#btnReload').onclick=()=>load();
+$('#btnEmps').onclick=e=>{e.stopPropagation();$('#popEmps').classList.toggle('hidden')};
+document.addEventListener('click',e=>{if(!e.target.closest('#lEmps'))$('#popEmps').classList.add('hidden')});
+$('#popEmps').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();$('#popEmps').querySelectorAll('input').forEach(i=>i.checked=b.dataset.a==='all');$('#popEmps').dispatchEvent(new Event('change'))};
+$('#popEmps').addEventListener('change',()=>{const ch=[...$('#popEmps').querySelectorAll('input:checked')].map(i=>i.value);if(!ch.length)return;EMPSEL=ch.length===ALL.EMPS.length?null:ch;localStorage.setItem('crea_emps',JSON.stringify(EMPSEL));const keep=!$('#popEmps').classList.contains('hidden');applyEmps();if(keep)$('#popEmps').classList.remove('hidden')});
 $('#tabs').onclick=e=>{const a=e.target.closest('a');if(!a)return;state.tab=a.dataset.t;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x===a));render()};
 
 /* ---------- tooltip ---------- */
@@ -1235,7 +1252,7 @@ function rGanancias(){const c=state.camp,rows=EMPS.map(e=>({e,x:igOf(e,c),all:CA
   for(const r of [...rows].sort((a,b)=>(b.ta??-1)-(a.ta??-1)))t+=`<tr><td>${r.e}</td>${cs.map(cc=>{const x=igOf(r.e,cc);return !x?'<td style="text-align:center;color:var(--text3)">·</td>':x.t!=null?`<td class="hm ${cl(x.t)}" title="Impuesto U$ ${nf(x.ig)} · resultado antes de impuestos U$ ${nf(x.rag)}">${pf(x.t)}</td>`:`<td style="text-align:center;color:var(--text3)" title="Impuesto U$ ${nf(x.ig)} · resultado antes de impuestos U$ ${nf(x.rag)}">${x.ig?'Q · '+shortM(x.ig):'Q'}</td>`}).join('')}<td>${shortM(r.sI)}</td><td class="${r.sR<0?'neg':''}">${shortM(r.sR)}</td><td class="hm ${cl(r.ta)}"><b>${pf(r.ta)}</b></td></tr>`;
   t+=`<tr class="tot"><td>Grupo</td>${cs.map(cc=>{const xs=EMPS.map(e=>igOf(e,cc)).filter(Boolean),a=xs.reduce((s,x)=>s+x.ig,0),b=xs.reduce((s,x)=>s+(x.rag||0),0);return `<td style="text-align:center">${b>0?pf(a/b):'–'}</td>`}).join('')}<td>${shortM(aI)}</td><td>${shortM(aR)}</td><td>${aR>0?pf(aI/aR):'–'}</td></tr>`;
   $('#tbIg').innerHTML=t+'</tbody></table><p class="note">Tasa = impuesto a las ganancias / resultado antes de ganancias (columna «Res Final ant ganancias» de Resumen). Colores: hasta 20% azul fuerte, 20-30% azul claro, 30-40% naranja claro, más de 40% naranja. «Q» = quebranto (resultado antes de impuestos negativo); si igual hubo impuesto, se muestra el monto pagado. Pasando el mouse por cada celda se ve el impuesto y el resultado en U$.</p>';
-  const L=[];const hi=rows.filter(r=>r.ta!=null).sort((a,b)=>b.ta-a.ta);if(hi.length)L.push(`En el acumulado de todas las campañas, el grupo pagó <b>${pf(aI/aR)}</b> de su resultado antes de impuestos. Más carga: ${hi.slice(0,3).map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}; menos: ${hi.slice(-3).reverse().map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}.`);
+  const L=[];const hi=rows.filter(r=>r.ta!=null).sort((a,b)=>b.ta-a.ta);if(hi.length)L.push(`En el acumulado de todas las campañas, el grupo pagó <b>${pf(aI/aR)}</b> de su resultado antes de impuestos. ${hi.length>1?`Más carga: ${hi.slice(0,Math.min(3,Math.floor(hi.length/2))).map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}; menos: ${hi.slice(Math.max(Math.min(3,Math.floor(hi.length/2)),hi.length-3)).reverse().map(r=>`${r.e} (${pf(r.ta)})`).join(', ')}.`:''}`);
   const qb=[];for(const r of rows)for(const [i,x] of r.all.entries())if(x.rag<=0&&x.ig>0)qb.push(r.e);if(qb.length)L.push(`Pagaron impuesto en campañas con quebranto: ${[...new Set(qb)].join(', ')}. Ahí la tasa de la campaña no tiene sentido y conviene mirar el acumulado.`);
   const over=cur.filter(r=>r.x.t>.35);if(over.length)L.push(`En ${c}, con tasa mayor al 35% (la alícuota máxima de sociedades): ${over.map(r=>`${r.e} (${pf(r.x.t)})`).join(', ')}. Puede deberse a diferencias entre el resultado de gestión y el impositivo.`);
   $('#cmtIg').innerHTML=lectura(L)}
