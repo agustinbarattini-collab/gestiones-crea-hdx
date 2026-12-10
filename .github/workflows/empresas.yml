@@ -1,0 +1,33 @@
+name: Datos por empresa
+# Genera los archivos cifrados de cada empresa (carpeta datos/) desde la planilla.
+# Corre todos los días a las 7 (hora Argentina) y a mano desde Actions > Datos por empresa > Run workflow.
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: datos-empresas
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generar datos cifrados
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          MASTER: ${{ secrets.MASTER }}
+        run: node scripts/empresas.mjs
+      - name: Subir cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A datos
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -m "Datos por empresa actualizados"
+          git push
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true

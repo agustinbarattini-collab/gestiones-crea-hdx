@@ -33,3 +33,13 @@ git commit -am "Usuarios" && git push
 - Se leen al abrir y con **Actualizar datos**: no hace falta volver a publicar cuando se carga la planilla.
 - La planilla tiene que seguir compartida como *cualquier persona con el enlace puede ver*.
 - Para comparar empresas de distinto tamaño, los rankings y cuartiles siempre se calculan en U$/ha.
+
+## Acceso por empresa
+
+Cada empresa tiene su propio usuario. Al entrar ve **solo sus datos** (todas las solapas, salvo Ranking y Evolución por empresa) y una solapa **Tu empresa vs resto** con el resto del grupo agregado: media, P25 y P75, sin nombres. Si en un indicador el resto tiene menos de 3 empresas, el agregado no se muestra.
+
+Cómo se protege: el usuario de una empresa no recibe el ID de la planilla. Recibe un archivo propio de `datos/`, cifrado con una clave que solo tiene esa empresa, con sus filas y el agregado del resto ya calculado. Los datos de las otras empresas nunca llegan a su navegador.
+
+- Los archivos de `datos/` los genera la GitHub Action **Datos por empresa** (`scripts/empresas.mjs`) todos los días a las 7 y a mano desde Actions > Datos por empresa > Run workflow. Necesita los secretos `SHEET_ID` y `MASTER` en Settings > Secrets and variables > Actions.
+- Usuarios de empresa: `node scripts/usuarios.mjs empresa <usuario> <contraseña> <EMPRESA> --con <admin> <contraseñaAdmin>`.
+- El administrador ve todo y, en la solapa **Vista por empresa**, puede ver exactamente lo que ve cada empresa.

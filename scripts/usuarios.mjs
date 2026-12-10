@@ -5,9 +5,12 @@
 //   node scripts/usuarios.mjs agregar <usuario> <contraseña> --con <usuarioExistente> <contraseñaExistente>
 //   node scripts/usuarios.mjs quitar <usuario>
 //   node scripts/usuarios.mjs inicial <usuario> <contraseña> <ID_PLANILLA>      (solo la primera vez)
+//   node scripts/usuarios.mjs maestra --con <admin> <contraseñaAdmin>          (crea la clave maestra de las empresas, una sola vez)
+//   node scripts/usuarios.mjs empresa <usuario> <contraseña> <EMPRESA> --con <admin> <contraseñaAdmin>
+//       Acceso de una empresa: ve solo sus datos y el resto agregado. No recibe el ID de la planilla.
 //
 // Después: git commit -am "Usuarios" && git push
-import { webcrypto as c, createHash } from 'node:crypto';
+import { webcrypto as c, createHash, createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -45,5 +48,11 @@ const [cmd, ...a] = process.argv.slice(2);
 if (cmd === 'listar') console.log(`${lista.length} usuario(s) cargados (los nombres no se guardan en claro).`);
 else if (cmd === 'inicial') { const [u, p, id] = a; guardar([...lista.filter(x => x.u !== hu(u)), await cifrar(u, p, { id, ...GIDS })]); }
 else if (cmd === 'agregar') { const [u, p, , eu, ep] = a; const cfg = await descifrar(eu, ep); guardar([...lista.filter(x => x.u !== hu(u)), await cifrar(u, p, cfg)]); }
+else if (cmd === 'maestra') { const [, eu, ep] = a; const cfg = await descifrar(eu, ep); if (cfg.modo === 'empresa') throw new Error('Usá un usuario administrador');
+  if (cfg.master) console.log('Ya existía la clave maestra.'); else cfg.master = randomBytes(32).toString('base64');
+  guardar([...lista.filter(x => x.u !== hu(eu)), await cifrar(eu, ep, cfg)]); console.log('MASTER=' + cfg.master); }
+else if (cmd === 'empresa') { const [u, p, emp, , eu, ep] = a; const cfg = await descifrar(eu, ep); if (!cfg.master) throw new Error('Primero: maestra');
+  const E = emp.trim().toUpperCase(), hm = m => createHmac('sha256', cfg.master).update(m).digest();
+  guardar([...lista.filter(x => x.u !== hu(u)), await cifrar(u, p, { modo: 'empresa', emp: E, f: hm('archivo:' + E).toString('hex').slice(0, 24), k: hm('empresa:' + E).toString('base64') })]); }
 else if (cmd === 'quitar') guardar(lista.filter(x => x.u !== hu(a[0])));
 else console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 10).join('\n'));

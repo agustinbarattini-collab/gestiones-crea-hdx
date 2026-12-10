@@ -32,6 +32,7 @@ main{max-width:1320px;margin:0 auto;padding:8px 32px 48px}
 select,button,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px}
 select{min-width:110px}
 button{cursor:pointer}
+.solo-emp{display:none}body.modo-empresa .solo-emp{display:inline-block}body.modo-empresa .solo-admin,body.modo-empresa #lEmps,body.modo-empresa #tabs a[data-t=ranking],body.modo-empresa #tabs a[data-t=evolucion]{display:none!important}
 .empF{position:relative;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2);font-weight:500}.empF>button{min-width:150px;text-align:left;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
 .empPop{position:absolute;top:100%;left:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px 10px;z-index:20;display:grid;grid-template-columns:repeat(3,auto);gap:4px 14px;font-weight:400;color:var(--text)}
 .empPop label{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px!important;color:var(--text)!important;white-space:nowrap;cursor:pointer}
@@ -102,9 +103,10 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
 </div>
 
 <header>
-  <h1>CREA Henderson-Daireaux · Análisis de gestiones</h1>
+  <h1 id="hTitle">CREA Henderson-Daireaux · Análisis de gestiones</h1>
   <p class="sub">Evolución de resultados de las empresas del grupo y qué hacen las de mejores resultados. Valores en dólares.</p>
   <nav class="tabs" id="tabs">
+    <a data-t="bench">Vista por empresa</a>
     <a data-t="panorama" class="on">General</a>
     <a data-t="ranking">Ranking por campaña</a>
     <a data-t="evolucion">Evolución por empresa</a>
@@ -123,7 +125,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
   <div class="filters">
     <label id="lInd">Indicador<select id="fInd"></select></label>
     <label id="lUni">Unidad<span class="seg" id="fUni"><button data-v="ha" aria-pressed="true">U$/ha</button><button data-v="tot">U$ total</button><button data-v="pct">% s/ ingreso</button></span></label>
-    <label>Promedio del grupo<span class="seg" id="fProm"><button data-v="simple" aria-pressed="true">Simple</button><button data-v="pond">Ponderado por ha</button></span></label>
+    <label class="solo-admin">Promedio del grupo<span class="seg" id="fProm"><button data-v="simple" aria-pressed="true">Simple</button><button data-v="pond">Ponderado por ha</button></span></label>
     <div class="empF" id="lEmps"><label for="btnEmps">Empresas</label><button id="btnEmps" type="button">Todas ▾</button><div class="empPop hidden" id="popEmps"></div></div>
     <label id="lCamp">Campaña<select id="fCamp"></select></label>
     <label id="lEmp" class="hidden">Empresa<select id="fEmp"></select></label>
@@ -405,6 +407,22 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
     </section>
   </div>
 
+  <!-- BENCH -->
+  <div data-p="bench" class="hidden">
+    <section>
+      <h2 id="tBench">Tu empresa vs resto</h2>
+      <p class="lead" id="leadBench"></p>
+      <div class="filters" style="position:static;border:0;padding:0;margin-bottom:12px"><label id="lBEmp">Ver como empresa<select id="fBEmp"></select></label></div>
+      <div class="kpis" id="kpisBench"></div>
+      <div class="card tablewrap" id="tbBench"></div>
+    </section>
+    <section>
+      <h2 id="tBenchE">Evolución</h2>
+      <div class="filters" style="position:static;border:0;padding:0;margin-bottom:12px"><label>Indicador<select id="fBK"></select></label></div>
+      <div class="card"><div class="legend" id="legBench"></div><div id="chBench"></div></div>
+    </section>
+  </div>
+
   <!-- EMPRESA -->
   <div data-p="empresa" class="hidden">
     <section>
@@ -420,7 +438,7 @@ td.hm.q1{background:var(--q1);color:#fff}td.hm.q2{background:var(--q2)}td.hm.q3{
 
 <script>
 /* Acceso: el ID de la planilla está cifrado con usuario + contraseña. Para agregar/cambiar usuarios: scripts/usuarios.mjs */
-const ACCESOS=/*CIFRADO*/[{"u":"aeddd4f60ed6","salt":"YCitvFYF9JAraqHZdsFXdQ==","iv":"IoAtNIlTqUwIqaRW","ct":"HV5dNa4YoLdNmdsClXcDe43XIowsD51XSAdoxoy9cqwl8dhduluh9x6N7quyQkQXbC7QKTALYIs9yN4hp9Ff7Xe0woFNJJd+JJSrqP2lbrX+T8FkC8RaFB/mL4o6j/q2OjlQOQ=="}]/*FIN*/;
+const ACCESOS=/*CIFRADO*/[{"u":"aeddd4f60ed6","salt":"e9MJkhQfIFcM94+jm2ePIg==","iv":"868n6qGCx5NeCz3s","ct":"IUgvZkLDWxFtn6muMA9cAGJCm57G3WLWBRO99/bpxZA3S+BJek3lFOxz8lBL5rx+2yX5wxhozwdKO+KG17R7a9RqcC5QaRJTbWU7aYpIPUVygDTMz5ntygc1aeqmHQaXhNis0uw+VYB+zFEy4LQjIJp6ohpWcGo3zDW2EPy2YzFd3sgXtdXVUXXc0BBseCSmh7X05aPfcJ/c3haa"},{"u":"efd336023876","salt":"OJYKTayPfG0W/3yBXksXjg==","iv":"Ob1VPcxCofYlRHPL","ct":"FKTydwm9gGRSTN1Jd4pZmY3Qk2cbdJg0Tt/SSOF6PeNju0+uYJtE7fodyYcuyY+qLxX+DvCqV+Lyu9/baBYjCgqHnE+k9khS/2xOHHFhqhQqDHHsmicJJgWQx29R4w+AmHZQwXBegAv44Y1/hcs1FcE/Not+FyjAg30FLQu9hHE="},{"u":"45e84635bc48","salt":"skOej8RCYWyrXcRi987zCA==","iv":"uX8LwaTIAVZPyXhQ","ct":"fsz/UmnzDrsAHJpPS8bFFo/cEXB1dgKGmP4DwDsavL4bKr24EggqCgoO+jz9sHPwoyA5gU1ZbjGNTyCWg4GIjz59G4XSuZJIy3cdxtNEAEySIaoN2TRRFf0WZz3wlbPTa5csBeB75jDbE5wzn0xnpFultTZyBUluId++1N4CPkU="},{"u":"8643c0cb4b9f","salt":"s+TwRVEbDe/gy9QfW9dJuA==","iv":"uNBcTLhU8xm7Xq/H","ct":"kW9XCuEMa+JuesSmx++s5WBMHkNcB3j3jFhf2R7TeYoTmaz8xw//9CAps5+5Ok/JFL/ibYOP+hQUEvF65O72RGYf5TY8f5ZDYygK5qEeiVO2ECetfwXBYwTc01c/w1ngcB+a4aVmQWLr7IdsD5TELKcoMrM3wAegu5h3fj54j/70"},{"u":"8c15a763882d","salt":"yIxL2w7Y3R44CZjmaROpjQ==","iv":"JFWXYo759gfTg8Bf","ct":"E98dIGWYCpkDIwMueUeI/TdQc2+F02YHbMgnjYX1SZWHOIh0gPJpBCCu04Vq7nuHO0jd9adz/oGiYqsuaZF/rFPMDiZlEVELQtkLGLfH+6DDo8yQ+4vlOg6FXf67KV/tlIOrI8ILiHttc6k1voIOXBvHnNe2tsjLgDxAjHAPDyo="},{"u":"83e1afedfca8","salt":"kVdogYIkHOEZZzyoVXzo8w==","iv":"qlpASUjttA81PDFK","ct":"VTcPkhZ7cvGyzntij90DH9bzqAz8XAUNBOmWBCIRRftPVz18i03QPckjK3ktyTmbUBodnnCF35nIPTwYOXOucIdW3uldUB0wUJ0Ko8eZ39plb+L0P1WdiM5j5tOEbLjejUbXJtbO+hgJI+zTB4PKJSDk+lOVugigNC6wD3Xikkc="},{"u":"f54344a0d2ec","salt":"7QJKXjaJKvd+2Vnjx3HKbQ==","iv":"lBXmXIOSxeufIYpS","ct":"9Ee2RubuWW7PwPrDfovXSV9exIPTEM1G1lIrrLApd22FJOiy0IU0QTUG9SHJG3/uCZHv5LCQWiSeBmEZ8X9M3kOvkpe3pPWCD3N8J4DAhyXtlWPY8fVyYYRw2u0xMG48mVd49t9CpqTDPKLqPhBs3tTaJawKqmGtE9XIrUwThdg="},{"u":"d669b44e486c","salt":"UAxl+x1S48CuTmYnBJqawQ==","iv":"+IAz/oVAGTop2Xwo","ct":"3hVVsOMbPaLjy/UtwHp/E4UTgn8nNcb2Km/J4NpPGQHyxdjXTwV6eeJjy4JRKGxxg4OMhTE50wYKIDt+vREu0KBwG93n7FgLgn3gUvKcTG3VIjDc3hRm7Tv6VLsoH224tF9eP9JTY/xru4QjLyoJJcpR50SQCb77jt6F6gdBVVg="},{"u":"411ff89c0ef6","salt":"yMMZdqahaxiA5nK6m2DAFw==","iv":"K9L8xi5WCKJ3lVBi","ct":"Rwg8pmbtePApkcr3LE6+rzu8kswGwG7ayrLnBemNSEvB9SCVNW5wmLFWMPncNh6sxZHm36WUWkwwYa/AzK+W5Bw5hh/BbF9FSyvY7ohmrJ4WM1IU388NAUCNVzY4ag8rSS17AZ4o4slorMCLwvTj25nGIAPayzzowVPlwmNJMkc="},{"u":"095cac40c31d","salt":"UIE8JV+HRcvjtjwwX7YEgw==","iv":"lhKBjdAhFj/uuxw8","ct":"3YH1FRywA8+szFh/jFKYDsO2f6VSNohcVLiV8z5NezXPr/4/Ind9TaJWhNaKjBCPRyIFtIQUG3ZHa77orqw7hGVWtCmhJEA/tZaJLv3Fl3jfLaZPzrQ0tPx96PnRwf9fh0AdJ0v4K2ch2AOHtTerhCnZ6wrGBKQeZFS5uq3/9Vc="},{"u":"95fa988b9e2e","salt":"UFSMwOV7Qr7XHTsO9YZXjQ==","iv":"URblhJqB/zeshN50","ct":"2TK4ODlYBA0XNVPiXnxxV2H8U/Ok5i6+HBbUuJN8+0iUUFF87Zcnb9AtMknvf3BCVLBtb+j3V8LMPzwO7uHu4LGbwC69JKzq+pudouefL2JeO4rJimr6H/T6wZQlUp7BwtceC7s1JZcquuF+ZwWaKdGpi83ifkxZ0vKw0Noy+uo="},{"u":"1f866d986ecb","salt":"xmtjUUwWv+ua4fYS29OFSw==","iv":"YUives4z99VAdigA","ct":"RkHhESFBj4zGvXmMBzBeYEUqF3svS9NzZW6Txj2HJDiXDcCgb/dDMiAFfohaSZAs+wM3P9mSl+Esfqcwe+mkYwd+V8tBz/rRZWFHYMrzZJ9P4jIW1ueM6QEEjvsP5K8C+54f3T2H508mKXS13mPpjD2VuQjZt2yuFH4VteDSHeg="},{"u":"13d896353557","salt":"mEE5sLPNVLySsHQ0VKuQkA==","iv":"mTLlleRp0k8U33sX","ct":"CiETRH6y1OQ1AQZoDtrq7DXAaE/hln24EfimmgdczdyEiQfZadFYrR/UQDyz6+hTXSSaR8oCHPo+PXZpkEvU8B9Enq8j4xevvr12ZSCACdwuD8vEzG99GPywTT9lPeP2yYGnXyADXpNg6/RZb34mKCNlkD7voEHemxYGgfKRFgg="},{"u":"c8fc6bf296fa","salt":"lRFFSZi+vGX9uQgAthuCeg==","iv":"uCjzTlbIHoaoJYym","ct":"ZRstpgnEYdd3jBJ1YhOyiZ+X7iGMvazhCIUYb8RO3NVIc/g5jarNxnd5NvIInFlFBnKWB1MSbR/wfWIh9lEFqcteKFgwD5pZ3vhzs98EpCE1rAjU/0ILrUG+awWjqZM9oXQT9tHf8bCjQy0HnZuw/C5tmKhiVwXcRMBjQFneEq0="},{"u":"025155e9d6f3","salt":"OLQ/jLEBGoKEyr2HvTklrg==","iv":"BiiQNegRJw6Dcg9J","ct":"KQKT4i+z4oqGWI0YI4aJRH+yIThWCsbn+lqjKqAXGj+ahVvx51lz00iEKhWgv5dS2fRT9cz/Dt+98Irz/jEo++M9An+l0IhG0U0egXqoxFuGoLcTdx+tEjTwoBzO2m5b7/L7Bg+e5EOODDq1Y5xErlqFCtcg5HYENQqcYZpMnFs="},{"u":"9231737bc7cc","salt":"9Yc2/TehAKXGTKmyPs1XpA==","iv":"pq+F8pYU9w7XPFJP","ct":"rCdYXzKTGt4eCJkEbHm5/B0o2Jt/gaUJZqAwWSor3lOLGVmTYTAVpB5y0bt1IwvlcxM+ehkGhq9P2SGpgsspzRzLKrrAEQSl7dlRqeqImrFOq7qd/q4UNgkgpTfZ1nLDeVmpIED2jGiuJJeBpwSqZhC4GhmViJsH31Y79MUux68="}]/*FIN*/;
 let CFG=null;
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function abrir(user,clave){
@@ -496,20 +514,17 @@ let PAT=[];  // Patrimonial: filas crudas
 let EXI=[];  // comercial existencias
 let GER=[],GAN=[],HAC=[],ACT=[];  // indirectos, ganadería, hacienda, act. intermedias
 let CAMPS=[],EMPS=[];
-let ALL=null,EMPSEL=null;const MINN=()=>EMPSEL&&EMPSEL.length?1:3;try{EMPSEL=JSON.parse(localStorage.getItem('crea_emps')||'null')}catch(e){}
+let ALL=null,EMPSEL=null;const MINN=()=>MODO==='empresa'||(EMPSEL&&EMPSEL.length)?1:3;try{EMPSEL=JSON.parse(localStorage.getItem('crea_emps')||'null')}catch(e){}
 function applyEmps(re=true){if(!ALL)return;const sel=EMPSEL&&EMPSEL.length?new Set(EMPSEL.filter(e=>ALL.EMPS.includes(e))):null;const f=a=>sel?a.filter(r=>sel.has(r.emp)):a;
   R=f(ALL.R);MB=f(ALL.MB);PAT=f(ALL.PAT);EXI=f(ALL.EXI);GER=f(ALL.GER);GAN=f(ALL.GAN);HAC=f(ALL.HAC);ACT=f(ALL.ACT);EMPS=sel?ALL.EMPS.filter(e=>sel.has(e)):ALL.EMPS.slice();
   const n=EMPS.length;$('#btnEmps').textContent=(!sel?'Todas':n<=3?EMPS.join(', '):`${n} de ${ALL.EMPS.length}`)+' ▾';
   $('#popEmps').innerHTML=`<div class="acc"><button type="button" data-a="all">Todas</button><button type="button" data-a="none">Ninguna</button></div>`+ALL.EMPS.map(e=>`<label><input type="checkbox" value="${e}" ${!sel||sel.has(e)?'checked':''}>${e}</label>`).join('');
   if(re){initFilters();$('#status').textContent=`${EMPS.length} empresas${sel?' (filtradas)':''} · ${CAMPS.length} campañas`;render()}}
-const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo',indU:'ha',indA:'todos'};
+const state={tab:'panorama',ind:'rg',uni:'ha',prom:'simple',camp:null,emp:null,desde:null,hasta:null,desdeM:null,hastaM:null,topq:0.25,cult:'Soja 1°',zona:'Todas',baseG:'total',mtz:'propio',mtzZ:'total',mtzC:null,sub:'general',pie:'prom',cemp:'Todas',cmtC:null,costU:'ha',cmp:[],act:'no',patM:'f',patI:'liq',patE:null,fonE:'grupo',indU:'ha',indA:'todos',bemp:null,bk:null};
 
 /* ---------- carga ---------- */
 async function csv(gid){const r=await fetch(`https://docs.google.com/spreadsheets/d/${CFG.id}/export?format=csv&gid=${gid}&_=${Date.now()}`);if(!r.ok)throw new Error('HTTP '+r.status);return parseCSV(await r.text())}
-async function load(){
-  $('#status').textContent='Cargando datos…';$('#err').style.display='none';
-  try{
-    const [res,mb,pat,exi,ger,gan,hac,act]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null),csv(CFG.exi||'707284321').catch(()=>null),csv('1786228840').catch(()=>null),csv('251823015').catch(()=>null),csv('903355593').catch(()=>null),csv('570494048').catch(()=>null)]);
+function parseAll(res,mb,pat,exi,ger,gan,hac,act){
     const tab=(t,f)=>{const out=[];if(!t||!t.length)return out;const H=t[0].map(key),q=n=>H.indexOf(n);for(const x of t.slice(1)){const o=f(x,q);if(o)out.push(o)}return out};
     GER=tab(ger,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),camp=norm(x[q('campaña')]);if(!emp||!camp)return null;return {emp,camp,area:normArea(x[q('area')]),rub:cap(x[q('rubro')])||'Sin rubro',u:num(x[q('u$')]),sup:num(x[q('sup agricola')]),fac:num(x[q('fact real')])}});
     GAN=tab(gan,(x,q)=>{const emp=norm(x[q('empresa')]).toUpperCase(),camp=norm(x[q('campaña')]);if(!emp||!camp)return null;return {emp,camp,ig:key(x[q('ingreso/gasto')]),rub:norm(x[q('rubro')]),tipo:norm(x[q('tipo de actividad')]).toUpperCase(),m:num(x[q('monto')])}});
@@ -560,8 +575,16 @@ async function load(){
     CAMPS=[...new Set(R.map(r=>r.camp))].sort();
     EMPS=[...new Set(R.map(r=>r.emp))].sort();
     ALL={R,MB,PAT,EXI,GER,GAN,HAC,ACT,EMPS};applyEmps(false);
+}
+async function load(){
+  $('#status').textContent='Cargando datos…';$('#err').style.display='none';
+  try{
+    if(CFG.modo==='empresa')await loadEmpresa();
+    else{
+    const [res,mb,pat,exi,ger,gan,hac,act]=await Promise.all([csv(CFG.resumen),csv(CFG.mb),csv(CFG.pat||'1523790835').catch(()=>null),csv(CFG.exi||'707284321').catch(()=>null),csv('1786228840').catch(()=>null),csv('251823015').catch(()=>null),csv('903355593').catch(()=>null),csv('570494048').catch(()=>null)]);
+    parseAll(res,mb,pat,exi,ger,gan,hac,act);}
     initFilters();
-    $('#status').textContent=`${EMPS.length} empresas · ${CAMPS.length} campañas · leído ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`;
+    $('#status').textContent=MODO==='empresa'?`${MIEMP} · ${CAMPS.length} campañas`:`${EMPS.length} empresas · ${CAMPS.length} campañas · leído ${new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`;
     render();
   }catch(e){console.error(e);$('#err').textContent='No se pudieron leer los datos de la planilla: '+e.message+'. Verificá que la planilla siga compartida «cualquier persona con el enlace».';$('#err').style.display='block';$('#status').textContent='Error'}
 }
@@ -637,7 +660,8 @@ $('#fCult').onchange=e=>{state.cult=e.target.value;render()};
 $('#fZona').onchange=e=>{state.zona=e.target.value;render()};
 $('#fCEmp').onchange=e=>{state.cemp=e.target.value;render()};
 const showE=e=>state.cemp==='Todas'||e===state.cemp;
-$('#btnReload').onclick=()=>load();
+$('#btnReload').onclick=()=>{benchCache={};load()};
+$('#fBEmp').onchange=e=>{state.bemp=e.target.value;render()};$('#fBK').onchange=e=>{state.bk=e.target.value;render()};
 $('#btnEmps').onclick=e=>{e.stopPropagation();$('#popEmps').classList.toggle('hidden')};
 document.addEventListener('click',e=>{if(!e.target.closest('#lEmps'))$('#popEmps').classList.add('hidden')});
 $('#popEmps').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();$('#popEmps').querySelectorAll('input').forEach(i=>i.checked=b.dataset.a==='all');$('#popEmps').dispatchEvent(new Event('change'))};
@@ -832,10 +856,11 @@ function render(){
   document.querySelectorAll('[data-p]').forEach(d=>d.classList.toggle('hidden',d.dataset.p!==state.tab));
   $('#lCamp').classList.toggle('hidden',['evolucion','empresa'].includes(state.tab));
   $('#lEmp').classList.toggle('hidden',state.tab!=='empresa');
-  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias'].includes(state.tab));
+  $('#lInd').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias','bench'].includes(state.tab));$('#lUni').classList.toggle('hidden',['cultivos','patrimonial','comercial','consistencia','indirectos','ganaderia','maquinaria','ganancias','bench'].includes(state.tab));
   {const P=state.tab==='patrimonial',b=$('#fProm').querySelectorAll('button');b[0].textContent=P?'Mediana':'Simple';b[1].textContent=P?'Consolidado':'Ponderado por ha';$('#fProm').previousSibling.textContent=P?'Grupo como':'Promedio del grupo'}
   if(!R.length)return;
-  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial,consistencia:rConsistencia,indirectos:rIndirectos,ganaderia:rGanaderia,maquinaria:rMaquinaria,ganancias:rGanancias})[state.tab]();
+  ({panorama:rPanorama,ranking:rRanking,evolucion:rEvolucion,comercial:rComercial,cultivos:rCultivos,empresa:rEmpresa,patrimonial:rPatrimonial,consistencia:rConsistencia,bench:rBench,indirectos:rIndirectos,ganaderia:rGanaderia,maquinaria:rMaquinaria,ganancias:rGanancias})[state.tab]();
+  if(MODO==='empresa')textoEmpresa();
 }
 
 /* ---------- Análisis patrimonial ---------- */
@@ -1258,6 +1283,7 @@ function rGanancias(){const c=state.camp,rows=EMPS.map(e=>({e,x:igOf(e,c),all:CA
   $('#cmtIg').innerHTML=lectura(L)}
 
 function bandas(k){ // por campaña: top25, promedio, bottom25 (promedio dentro de cada banda)
+  if(MODO==='empresa'){const bk=IT[k]&&IT[k].pct?k:state.uni==='ha'?'er_'+k:state.uni==='pct'?'erp_'+k:null;const g=i=>CAMPS.map(c=>bk&&BENCH[c]&&BENCH[c][bk]?BENCH[c][bk][i]:null);return {top:g(3),avg:g(2),bot:g(1)}}
   const top=[],avg=[],bot=[];
   for(const c of CAMPS){const rows=tot().filter(r=>r.camp===c&&r[k]!=null);if(rows.length<MINN()){top.push(null);avg.push(null);bot.push(null);continue}
     if(rows.length<4){top.push(null);avg.push(grupo(rows,k));bot.push(null);continue}
@@ -1284,9 +1310,9 @@ function rPanorama(){
   const k=state.ind,b=bandas(k);
   $('#tEvo').textContent=`Evolución del grupo · ${IT[k].l} (${uniLabel()})`;
   const few=EMPSEL&&EMPS.length<=4,PP=PAL(),SL=[PP[0],PP[1],PP[2],PP[6]];
-  const S=few?[...EMPS.map((e,i)=>({n:e,c:SL[i],v:CAMPS.map(c=>val(rowOf(e,c),k)),w:2,labels:EMPS.length===1?1:0})),...(EMPS.length>1?[{n:promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}]:[])]
+  const S=MODO==='empresa'?[{n:MIEMP,c:css('--s1'),v:CAMPS.map(c=>val(rowOf(MIEMP,c),k)),w:3,labels:1},{n:'Resto · P75',c:css('--s3'),v:b.top,dash:1},{n:'Resto · media',c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')},{n:'Resto · P25',c:css('--s2'),v:b.bot,dash:1}]:few?[...EMPS.map((e,i)=>({n:e,c:SL[i],v:CAMPS.map(c=>val(rowOf(e,c),k)),w:2,labels:EMPS.length===1?1:0})),...(EMPS.length>1?[{n:promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}]:[])]
     :[{n:'25% superior',c:css('--s1'),v:b.top},{n:promLabel(),c:css('--mid'),v:b.avg,w:3,labels:1,lc:css('--text2')},{n:'25% inferior',c:css('--s2'),v:b.bot}];
-  $('#tEvo').nextElementSibling&&($('#tEvo').nextElementSibling.textContent=few?'Evolución de las empresas filtradas'+(EMPS.length>1?' y su promedio':'')+'. Con pocas empresas no se muestran los cuartiles.':'Promedio de las empresas que están en el 25% superior, del grupo completo y del 25% inferior de cada campaña.');
+  $('#tEvo').nextElementSibling&&($('#tEvo').nextElementSibling.textContent=MODO==='empresa'?(state.uni==='tot'?'En U$ totales no se compara con el resto (empresas de distinto tamaño): elegí U$/ha o % s/ ingreso.':'Tu empresa contra el resto del grupo agregado: media, P25 y P75.'):few?'Evolución de las empresas filtradas'+(EMPS.length>1?' y su promedio':'')+'. Con pocas empresas no se muestran los cuartiles.':'Promedio de las empresas que están en el 25% superior, del grupo completo y del 25% inferior de cada campaña.');
   legend('#legEvo',S);lineChart($('#chEvo'),CAMPS,S,{yfmt:fv});
   const cs=CAMPS.filter(c=>tot().some(r=>r.camp===c)),RW=Object.fromEntries(cs.map(c=>[c,tot().filter(r=>r.camp===c)]));
   const th=c=>c===state.camp?' style="background:var(--surface2,#eef0f3)"':'';
@@ -1449,12 +1475,12 @@ function rEmpresa(){
   const e=state.emp,k=state.ind;
   $('#tEmp').textContent=`${e} · ${IT[k].l} (${uniLabel()})`;
   const b=bandas(k);
-  const S=[{n:e,c:css('--s1'),v:CAMPS.map(c=>val(rowOf(e,c),k)),w:3},{n:'25% superior',c:css('--s3'),v:b.top,dash:1},{n:promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}];
+  const EM=MODO==='empresa';const S=[{n:e,c:css('--s1'),v:CAMPS.map(c=>val(rowOf(e,c),k)),w:3},{n:EM?'Resto · P75':'25% superior',c:css('--s3'),v:b.top,dash:1},...(EM?[{n:'Resto · P25',c:css('--s2'),v:b.bot,dash:1}]:[]),{n:EM?'Resto · media':promLabel(),c:css('--mid'),v:b.avg,dash:1,labels:1,below:1,lc:css('--text2')}];
   legend('#legEmp',S);lineChart($('#chEmp'),CAMPS,S,{yfmt:fv});
   const cs=CAMPS.filter(c=>rowOf(e,c));
   let t=`<table><thead><tr><th>${uniLabel()}</th>${cs.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
   t+=`<tr><td>Superficie (ha)</td>${cs.map(c=>`<td>${nf(rowOf(e,c).sup)}</td>`).join('')}</tr>`;
-  t+=`<tr><td>Puesto en el grupo (${IT[k].l})</td>${cs.map(c=>{const o=rankCamp(c,k).find(o=>o.emp===e);return `<td>${o?o.pos+' de '+o.n:'–'}</td>`}).join('')}</tr>`;
+  if(MODO!=='empresa')t+=`<tr><td>Puesto en el grupo (${IT[k].l})</td>${cs.map(c=>{const o=rankCamp(c,k).find(o=>o.emp===e);return `<td>${o?o.pos+' de '+o.n:'–'}</td>`}).join('')}</tr>`;
   for(const it of ITEMS){const vs=cs.map(c=>val(rowOf(e,c),it.k));if(vs.every(v=>v==null))continue;
     t+=`<tr class="${it.sub?'grp':''}"><td>${it.l}</td>${vs.map(v=>`<td class="${v==null?'z':v<0?'neg':''}">${fv(v,it.k)}</td>`).join('')}</tr>`}
   $('#tbEmp').innerHTML=t+'</tbody></table>';
@@ -1464,6 +1490,87 @@ function rEmpresa(){
 }
 
 /* ---------- arranque ---------- */
+/* ---------- Acceso por empresa: la empresa ve lo suyo y el resto agregado (media, P25, P75) ---------- */
+let MODO='admin',BENCH=null,MIEMP=null;
+const MIN_RESTO=3; // con menos empresas en el resto no se publica el agregado
+const MG=['Estado de resultados (U$/ha)','Rentabilidad','Agricultura','Comercial','Indirectos','Ganadería','Maquinaria','Impuesto a las ganancias','Patrimonial'];
+function metricas(e,c){const o={},r=rowOf(e,c);
+  if(r){o.sup=r.sup;for(const it of ITEMS){const v=r[it.k];if(v==null)continue;if(r.sup)o['er_'+it.k]=v/r.sup;if(r.in>0)o['erp_'+it.k]=v/r.in}if(r.roa!=null)o.roa=r.roa;if(r.roe!=null)o.roe=r.roe}
+  const a=agro(e,c);if(a){o.ag_in=a.in;o.ag_gd=a.gd;o.ag_alq=a.alq;o.ag_mb=a.mb;if(a.propia!=null)o.ag_prop=a.propia;for(const cu of PRINC)if(a['r_'+cu]!=null)o['rd_'+cu]=a['r_'+cu]}
+  const cm=comRow(e,c);if(cm){if(cm.a.idx!=null)o.co_idx=cm.a.idx;if(cm.totHa!=null)o.co_ha=cm.totHa}
+  const ia=indAgg(e,c);if(ia){if(ia.sup){o.in_tot=ia.tot/ia.sup;for(const ar in ia.a)o['in_'+ar]=ia.a[ar]/ia.sup}if(ia.fac)o.in_pct=ia.tot/ia.fac}
+  const g=ganAgg(e,c);if(g){if(g.ha!=null)o.ga_ha=g.ha;if(g.ing>0)o.ga_gi=-g.gas/g.ing}
+  const m=maqAgg(e,c);if(m&&m.sup){o.mq_ing=m.ing/m.sup;o.mq_gas=-m.gas/m.sup;o.mq_res=m.res/m.sup}
+  const t=igOf(e,c);if(t&&t.t!=null)o.ig_t=t.t;
+  {const xs=CAMPS.filter(x=>x<=c).map(x=>igOf(e,x)).filter(Boolean);const sI=xs.reduce((a,x)=>a+(x.ig||0),0),sR=xs.reduce((a,x)=>a+(x.rag||0),0);if(xs.length&&sR>0)o.ig_ta=sI/sR}
+  for(const it of PIX)if(it.k){const v=pVal(it.k,e,c,'f');if(v!=null&&isFinite(v))o['pa_'+it.k]=v}
+  for(const k in o)if(o[k]==null||!isFinite(o[k]))delete o[k];
+  return o}
+function metInfo(k){const [p,...rest]=k.split('_'),x=rest.join('_');
+  if(k==='sup')return {g:MG[0],l:'Superficie total (ha)',f:'n',hi:null,o:0};
+  if(p==='er')return {g:MG[0],l:IT[x].l,f:'ha',hi:1,b:IT[x].sub?1:0,o:1+ITEMS.indexOf(IT[x])};
+  if(p==='erp')return {g:'',l:IT[x].l+' (% del ingreso neto)',f:'pct',hi:1,hide:1};
+  if(k==='roa'||k==='roe')return {g:MG[1],l:IT[k].l,f:'pct',hi:1,o:k==='roa'?0:1};
+  const A={ag_in:['Ingreso neto agrícola (U$/ha)','ha',1],ag_gd:['Gastos directos agrícolas (U$/ha)','ha',0],ag_alq:['Alquiler (U$/ha)','ha',0],ag_mb:['Margen bruto agrícola (U$/ha)','ha',1],ag_prop:['Superficie propia / total','pct',null],
+    co_idx:['Precio obtenido vs precio comparativo','sgn',1],co_ha:['Resultado comercial (U$/ha, incluye venta de stock)','ha',1],
+    in_tot:['Indirectos totales (U$/ha agrícola)','ha',0],in_pct:['Indirectos / facturación','pct',0],
+    ga_ha:['Margen ganadero (U$/ha ganadera)','ha',1],ga_gi:['Gastos directos ganaderos / ingreso','pct',0],
+    mq_ing:['Ingresos por labores (U$/ha agrícola)','ha',null],mq_gas:['Gastos del equipo (U$/ha agrícola)','ha',0],mq_res:['Resultado del equipo (U$/ha agrícola)','ha',1],
+    ig_t:['Tasa de ganancias de la campaña','pct',0],ig_ta:['Tasa de ganancias acumulada hasta la campaña','pct',0]};
+  const G={ag:MG[2],rd:MG[2],co:MG[3],in:MG[4],ga:MG[5],mq:MG[6],ig:MG[7],pa:MG[8]};
+  if(A[k])return {g:G[p],l:A[k][0],f:A[k][1],hi:A[k][2],o:Object.keys(A).indexOf(k)};
+  if(p==='rd')return {g:MG[2],l:`Rinde ${x} (tn/ha)`,f:'tn',hi:1,o:20+PRINC.indexOf(x)};
+  if(p==='in')return {g:MG[4],l:`${x} (U$/ha agrícola)`,f:'ha',hi:0,o:5};
+  if(p==='pa'){const it=PI[x];return it?{g:MG[8],l:it.l,f:it.x?'x':'pct',hi:it.hi==null?null:it.hi,o:PIX.indexOf(it)}:{g:MG[8],l:x,f:'n',hi:null,o:99}}
+  return {g:'Otros',l:k,f:'n',hi:null,o:99}}
+const metFmt=(k,v)=>{if(v==null||!isFinite(v))return '–';const f=metInfo(k).f;return f==='pct'?pf(v):f==='sgn'?sgn(v):f==='x'?nf(v,2):f==='tn'?nf(v,2):nf(v)};
+const rnd=v=>v==null?null:+(+v).toPrecision(5);
+function benchFor(E){const others=ALL.EMPS.filter(x=>x!==E),B={};
+  for(const c of CAMPS){const acc={};for(const e of others){const m=metricas(e,c);for(const k in m)(acc[k]=acc[k]||[]).push(m[k])}
+    const o={};for(const k in acc){const a=acc[k];if(a.length<MIN_RESTO)continue;o[k]=[a.length,rnd(quantile(a,.25)),rnd(mean(a)),rnd(quantile(a,.75))]}
+    if(Object.keys(o).length)B[c]=o}
+  return B}
+function withAll(fn){if(!ALL||MODO==='empresa')return fn();const sv={R,MB,PAT,EXI,GER,GAN,HAC,ACT,EMPS};R=ALL.R;MB=ALL.MB;PAT=ALL.PAT;EXI=ALL.EXI;GER=ALL.GER;GAN=ALL.GAN;HAC=ALL.HAC;ACT=ALL.ACT;EMPS=ALL.EMPS;
+  try{return fn()}finally{({R,MB,PAT,EXI,GER,GAN,HAC,ACT,EMPS}=sv)}}
+function bundleFor(E){const f=a=>a.filter(r=>r.emp===E);return withAll(()=>({v:1,emp:E,camps:CAMPS,rows:{R:f(R),MB:f(MB),PAT:f(PAT),EXI:f(EXI),GER:f(GER),GAN:f(GAN),HAC:f(HAC),ACT:f(ACT)},bench:benchFor(E)}))}
+async function loadEmpresa(){const r=await fetch(`datos/${CFG.f}.bin?_=${Date.now()}`);if(!r.ok)throw new Error('todavía no están generados los datos de la empresa (HTTP '+r.status+')');
+  const buf=new Uint8Array(await r.arrayBuffer());const key=await crypto.subtle.importKey('raw',b64d(CFG.k),'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));const b=JSON.parse(new TextDecoder().decode(pt));
+  MODO='empresa';MIEMP=b.emp;BENCH=b.bench;({R,MB,PAT,EXI,GER,GAN,HAC,ACT}=b.rows);CAMPS=b.camps;EMPS=[b.emp];ALL={R,MB,PAT,EXI,GER,GAN,HAC,ACT,EMPS};state.emp=b.emp;
+  document.body.classList.add('modo-empresa');$('#tabs a[data-t=bench]').textContent='Tu empresa vs resto';$('#hTitle')&&($('#hTitle').textContent=`CREA Henderson-Daireaux · ${b.emp}`);
+  if(!['bench','panorama','comercial','cultivos','indirectos','ganaderia','maquinaria','ganancias','patrimonial','empresa','consistencia'].includes(state.tab))state.tab='bench';
+  state.tab='bench';document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.t==='bench'))}
+function benchOf(E){return MODO==='empresa'?BENCH:(benchCache[E]=benchCache[E]||withAll(()=>benchFor(E)))}
+let benchCache={};
+const posOf=(v,s,hi)=>{if(v==null||!s)return null;const [,p25,m,p75]=s;let q=v>=p75?1:v>=m?2:v>=p25?3:4;if(hi===0)q=5-q;return q};
+const POSL={1:'Entre el 25% mejor del resto',2:'Mejor que la media',3:'Peor que la media',4:'Entre el 25% peor del resto'};
+const POSN={1:'En el 25% mejor',2:'Mejor que la media',3:'Peor que la media',4:'En el 25% peor'};
+const TXE=[['Resultados del grupo en la campaña','Resultados de la empresa en la campaña'],['Promedio del grupo (cada empresa pesa igual o ponderado por hectáreas, según el filtro). Comparado con la campaña anterior.','Comparado con la campaña anterior.'],[' · promedio grupo',''],['Margen bruto total del grupo por actividad','Margen bruto por actividad'],['Evolución del grupo · ','Evolución · '],['Evolución de la empresa contra el promedio del grupo y el 25% superior.','Evolución de la empresa contra el resto del grupo agregado: media, P25 y P75.'],['Valores en U$/ha · promedio grupo. Resaltada la campaña elegida. «Mejor empresa» por U$/ha.','Valores en U$/ha. Resaltada la campaña elegida.']];
+function textoEmpresa(){const root=document.querySelector(`[data-p="${state.tab}"]`);if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){let t=n.nodeValue;for(const [a,b] of TXE)if(t.includes(a))t=t.split(a).join(b);if(t!==n.nodeValue)n.nodeValue=t}
+  root.querySelectorAll('tr').forEach(tr=>{const td=tr.firstElementChild;if(td&&(/^Mejor empresa/.test(td.textContent)||(td.textContent==='Empresas'&&state.tab==='panorama')))tr.remove()});
+  const k=root.querySelector('#kpis .kpi');if(k&&/Empresas con gestión/.test(k.textContent))k.remove()}
+function rBench(){const adm=MODO!=='empresa';$('#lBEmp').classList.toggle('hidden',!adm);
+  if(adm){const es=ALL.EMPS;if(!es.includes(state.bemp))state.bemp=es[0];$('#fBEmp').innerHTML=es.map(e=>`<option ${e===state.bemp?'selected':''}>${e}</option>`).join('')}
+  const E=adm?state.bemp:MIEMP,c=state.camp,B=benchOf(E)||{},bc=B[c]||{};const mine=adm?withAll(()=>metricas(E,c)):metricas(E,c);
+  $('#tBench').textContent=`${E} vs resto del grupo · ${c}`;
+  $('#leadBench').innerHTML=adm?`Vista previa de lo que ve <b>${E}</b> cuando entra con su usuario. El resto se muestra solo agregado y sin nombres.`:`Tus números contra el resto de las empresas del grupo, que se muestran solo agregados: <b>media</b>, <b>P25</b> (el 25% de las empresas está por debajo) y <b>P75</b> (el 25% está por encima). No se ve el dato de ninguna otra empresa.`;
+  const keys=[...new Set([...Object.keys(mine),...Object.keys(bc)])].filter(k=>!metInfo(k).hide);
+  const cnt={1:0,2:0,3:0,4:0};const nR=Math.max(0,...Object.values(bc).map(s=>s[0]));
+  let t='';for(const g of MG){const ks=keys.filter(k=>metInfo(k).g===g).sort((a,b)=>metInfo(a).o-metInfo(b).o);if(!ks.length)continue;
+    t+=`<tr class="grp"><td colspan="7"><b>${g}</b></td></tr>`;
+    for(const k of ks){const I=metInfo(k),v=mine[k],s=bc[k],q=I.hi==null?null:posOf(v,s,I.hi);if(q)cnt[q]++;
+      t+=`<tr class="${I.b?'tot':''}"><td>${I.l}</td><td class="${q?'hm q'+q:''}" style="${q===1||q===4?'color:#fff':''}"><b>${metFmt(k,v)}</b></td><td>${s?metFmt(k,s[1]):'–'}</td><td>${s?metFmt(k,s[2]):'–'}</td><td>${s?metFmt(k,s[3]):'–'}</td><td style="color:var(--text3)">${s?s[0]:''}</td><td style="text-align:left;color:var(--text2)">${q?POSL[q]:s||v==null?'':'<span style="color:var(--text3)">sin agregado (menos de '+MIN_RESTO+' empresas)</span>'}</td></tr>`}}
+  $('#tbBench').innerHTML=`<table><thead><tr><th>Indicador</th><th>${E}</th><th>Resto P25</th><th>Resto media</th><th>Resto P75</th><th>Empresas</th><th style="text-align:left">Posición</th></tr></thead><tbody>${t}</tbody></table><p class="note">El color indica dónde queda ${E} respecto del resto: <span class="sw" style="background:var(--q1)"></span> en el 25% mejor · <span class="sw" style="background:var(--q2)"></span> mejor que la media · <span class="sw" style="background:var(--q3)"></span> peor que la media · <span class="sw" style="background:var(--q4)"></span> en el 25% peor. En gastos, impuestos y deuda «mejor» es más bajo. Sin color: indicadores donde más alto no es necesariamente mejor. «Empresas» = cuántas forman el resto en ese indicador; con menos de ${MIN_RESTO} no se muestra el agregado.</p>`;
+  $('#kpisBench').innerHTML=kcard('Empresas en el resto',nR||'–',`campaña ${c}`)+[1,2,3,4].map(q=>kcard(POSN[q],cnt[q],'indicadores')).join('');
+  /* evolución */
+  const allK=[...new Set(Object.values(B).flatMap(o=>Object.keys(o)))].filter(k=>!metInfo(k).hide).sort((a,b)=>MG.indexOf(metInfo(a).g)-MG.indexOf(metInfo(b).g)||metInfo(a).o-metInfo(b).o);
+  if(!allK.includes(state.bk))state.bk=allK.includes('er_rg')?'er_rg':allK[0];
+  $('#fBK').innerHTML=MG.map(g=>{const ks=allK.filter(k=>metInfo(k).g===g);return ks.length?`<optgroup label="${g}">${ks.map(k=>`<option value="${k}" ${k===state.bk?'selected':''}>${metInfo(k).l}</option>`).join('')}</optgroup>`:''}).join('');
+  const k=state.bk;if(!k){$('#chBench').innerHTML='<p class="note">Sin datos.</p>';return}
+  const own=CAMPS.map(cc=>{const m=adm?withAll(()=>metricas(E,cc)):metricas(E,cc);return m[k]??null}),S3=i=>CAMPS.map(cc=>B[cc]&&B[cc][k]?B[cc][k][i]:null);
+  const S=[{n:E,c:css('--s1'),v:own,w:3,labels:1},{n:'Resto · P75',c:css('--s3'),v:S3(3),dash:1},{n:'Resto · media',c:css('--mid'),v:S3(2),dash:1,labels:1,below:1,lc:css('--text2')},{n:'Resto · P25',c:css('--s2'),v:S3(1),dash:1}];
+  $('#tBenchE').textContent=`Evolución · ${metInfo(k).l}`;legend('#legBench',S);lineChart($('#chBench'),CAMPS,S,{yfmt:v=>metFmt(k,v)})}
+
 function entrar(cfg){CFG=cfg;sessionStorage.setItem('hdx_gest_acceso',JSON.stringify(cfg));$('#login').remove();load()}
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const b=$('#loginBtn');b.disabled=true;b.textContent='Verificando…';
   try{entrar(await abrir($('#loginUser').value,$('#loginPass').value))}catch{$('#loginErr').textContent='Usuario o contraseña incorrectos';$('#loginPass').value='';$('#loginPass').focus()}
