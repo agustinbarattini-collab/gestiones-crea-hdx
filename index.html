@@ -12,14 +12,14 @@
   --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
   --mid:#9a9a9a;
   --pos:#008a17;--neg:#c9302c;--accent:#191919;
-  --q1:#1f6fc9;--q2:#a9cdf4;--q3:#f9c7a8;--q4:#d9561a;
+  --q1:#1f6fc9;--q2:#a9cdf4;--q3:#f9c7a8;--q4:#d9561a;--surface2:#eef0f3;
 }
 @media (prefers-color-scheme:dark){
   :root{color-scheme:dark;--bg:#121212;--surface:#191919;--border:#2e2e2e;--grid:#2a2a2a;
   --text:#efefef;--text2:#9c9c9c;--text3:#7a7a7a;
   --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;
   --mid:#777;--pos:#0aac23;--neg:#eb6263;--accent:#efefef;
-  --q1:#338ced;--q2:#1d3d61;--q3:#5a3420;--q4:#e76624}
+  --q1:#338ced;--q2:#1d3d61;--q3:#5a3420;--q4:#e76624;--surface2:#2a2f36}
 }
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
@@ -1128,7 +1128,7 @@ function rConsistencia(){
   $('#cmtCon').innerHTML=L.length?`<h3 style="margin-bottom:6px">Lectura rápida</h3><ul style="margin:0;padding-left:18px;line-height:1.6">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
   let t=`<table><thead><tr><th>Empresa</th><th>Resultado final (Resumen)</th><th>B. Neto (Patrimonial)</th><th>+ Dividendos</th><th>= Resultado patrimonial</th><th>Diferencia no explicada</th><th>% del resultado final</th>${CON_POS.map(x=>`<th style="color:var(--text3)">${x[1]}</th>`).join('')}<th style="text-align:left">Posible causa</th></tr></thead><tbody>`;
   const cell=v=>`<td class="${v<0?'neg':''}">${v==null?'–':shortM(v)}</td>`;
-  for(const r of rows){const k=conCls(r.pct);t+=`<tr><td><b>${r.e}</b></td><td><b>${nf(r.rf)}</b></td><td>${nf(r.b)}</td><td>${r.div?nf(r.div):'–'}</td><td><b>${nf(r.adj)}</b></td><td style="background:${conBg[k]||''};color:#191919"><b>${nf(r.ne)}</b></td><td style="background:${conBg[k]||''};color:#191919">${pf(r.pct)}</td>${CON_POS.map(([q])=>`<td style="color:var(--text3)">${r.r[q]?shortM(r.r[q]):'–'}</td>`).join('')}<td style="text-align:left">${r.pista?r.pista.l:'–'}</td></tr>`}
+  for(const r of rows){const k=conCls(r.pct);t+=`<tr><td><b>${r.e}</b></td><td><b>${nf(r.rf)}</b></td><td>${nf(r.b)}</td><td>${r.div?nf(r.div):'–'}</td><td><b>${nf(r.adj)}</b></td><td style="background:${conBg[k]||''};color:${conBg[k]?'#191919':'inherit'}"><b>${nf(r.ne)}</b></td><td style="background:${conBg[k]||''};color:${conBg[k]?'#191919':'inherit'}">${pf(r.pct)}</td>${CON_POS.map(([q])=>`<td style="color:var(--text3)">${r.r[q]?shortM(r.r[q]):'–'}</td>`).join('')}<td style="text-align:left">${r.pista?r.pista.l:'–'}</td></tr>`}
   if(rows.length)t+=`<tr class="tot"><td>Grupo</td><td>${nf(sum('rf'))}</td><td>${nf(sum('b'))}</td><td>${nf(sum('div'))}</td><td>${nf(sum('adj'))}</td><td>${shortM(sum('ne'))}</td><td>${pf(sum('ne')/Math.abs(sum('rf')))}</td>${CON_POS.map(()=>'<td></td>').join('')}<td></td></tr>`;
   $('#tbCon').innerHTML=t+`</tbody></table><p class="note">Diferencia no explicada = (B. Neto + dividendos de Patrimonial) − resultado final (Resumen). Positiva: el balance muestra más resultado que el Resumen; negativa: menos. En gris, rubros que suelen explicar diferencias cuando están en una hoja y no en la otra (todos de Resumen). «Posible causa» se marca cuando la diferencia se parece (±15%) a uno de esos rubros.</p>`;
   /* evolución */
@@ -1315,7 +1315,7 @@ function rPanorama(){
   $('#tEvo').nextElementSibling&&($('#tEvo').nextElementSibling.textContent=MODO==='empresa'?(state.uni==='tot'?'En U$ totales no se compara con el resto (empresas de distinto tamaño): elegí U$/ha o % s/ ingreso.':'Tu empresa contra el resto del grupo agregado: media, P25 y P75.'):few?'Evolución de las empresas filtradas'+(EMPS.length>1?' y su promedio':'')+'. Con pocas empresas no se muestran los cuartiles.':'Promedio de las empresas que están en el 25% superior, del grupo completo y del 25% inferior de cada campaña.');
   legend('#legEvo',S);lineChart($('#chEvo'),CAMPS,S,{yfmt:fv});
   const cs=CAMPS.filter(c=>tot().some(r=>r.camp===c)),RW=Object.fromEntries(cs.map(c=>[c,tot().filter(r=>r.camp===c)]));
-  const th=c=>c===state.camp?' style="background:var(--surface2,#eef0f3)"':'';
+  const th=c=>c===state.camp?' style="background:var(--surface2)"':'';
   let t=`<table><thead><tr><th>Estado de resultados</th>${cs.map(c=>`<th${th(c)}>${c.replace(/^20(\d\d)-20(\d\d)$/,'$1/$2')}</th>`).join('')}</tr></thead><tbody>`;
   t+=`<tr><td>Empresas</td>${cs.map(c=>`<td${th(c)}>${RW[c].length}</td>`).join('')}</tr>`;
   t+=`<tr><td>Superficie (ha)</td>${cs.map(c=>`<td${th(c)}>${nf(RW[c].reduce((a,r)=>a+r.sup,0))}</td>`).join('')}</tr>`;
